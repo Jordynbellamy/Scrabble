@@ -136,6 +136,14 @@ public class Player {
         return true;
     }
 
+    /**
+     * Check if the player is a human or AI
+     * @return true if the player is AI
+     */
+    public boolean isAI(){
+        return false;
+    }
+
     /**Add to the players score after each word is played
      *
      * @param points the points to add
@@ -148,8 +156,10 @@ public class Player {
      *
      * @return the players information
      */
+
     @Override
     public String toString() {
         return name + " (" + score +"): " + rack  ;
     }
 }
+

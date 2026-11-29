@@ -39,8 +39,21 @@ public class GameModel {
     }
 
     /**
+     * Creates a game with a mix of human and AI players. Humans take their
+     * turns first, followed by the AI players.
+     *
+     * @param humanPlayers number of human players (at least 1)
+     * @param aiPlayers    number of AI players (0 or more)
+     */
+    public GameModel(int humanPlayers, int aiPlayers) {
+        this(humanPlayers, aiPlayers, new PassStrategy(), //TODO
+                new Board(Board.SIZE, Board.SIZE), new TileBag(), new WordList(), new Scorer());
+    }
+
+    /**
      * Dependency-injection constructor to permit deterministic unit tests.
      * The supplied board should initially be empty.
+     * If every player is human
      *
      * @param numPlayers number of players (2 through 4)
      * @param board      game board
@@ -62,6 +75,48 @@ public class GameModel {
             Player player = new Player("Player " + (i + 1));
             player.refillRack(tileBag);
             players.add(player);
+        }
+
+
+    }
+    /**
+     * Dependency-injection constructor for games with AI players, so tests can
+     * control the tiles, dictionary and AI strategy. Humans take their turns
+     * first, followed by the AI players.
+     *
+     * @param humanPlayers number of human players (at least 1)
+     * @param aiPlayers    number of AI players (0 or more)
+     * @param aiStrategy   strategy every AI player uses to pick moves
+     * @param board        game board
+     * @param tileBag      tile bag
+     * @param wordList     loaded dictionary
+     * @param scorer       move scorer
+     * @throws IllegalArgumentException if there is no human player or the
+     *         total is not between 2 and 4
+     */
+    public GameModel(int humanPlayers, int aiPlayers, AIStrategy aiStrategy, Board board,
+                     TileBag tileBag, WordList wordList, Scorer scorer) {
+        int total = humanPlayers + aiPlayers;
+        if (humanPlayers < 1 || total < MIN_PLAYERS || total > MAX_PLAYERS) {
+            throw new IllegalArgumentException(
+                    "Scrabble requires 2 to 4 players, including at least one human.");
+        }
+        this.board = Objects.requireNonNull(board, "board");
+        this.tileBag = Objects.requireNonNull(tileBag, "tileBag");
+        this.wordList = Objects.requireNonNull(wordList, "wordList");
+        this.scorer = Objects.requireNonNull(scorer, "scorer");
+        this.players = new ArrayList<>();
+
+        for (int i = 0; i < humanPlayers; i++) {
+            Player player = new Player("Player " + (i + 1));
+            player.refillRack(tileBag);
+            players.add(player);
+        }
+
+        for (int i = 0; i < aiPlayers; i++) {
+            AIPlayer ai = new AIPlayer("AI " + (i + 1), aiStrategy);
+            ai.refillRack(tileBag);
+            players.add(ai);
         }
     }
 

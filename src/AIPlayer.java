@@ -1,7 +1,7 @@
 import java.util.List;
-
 /**
- * AI player class
+ * A computer-controlled player. It has a name, score and rack like any player,
+ * and uses an AIStrategy to pick its moves.
  */
 public class AIPlayer extends  Player{
     private final AIStrategy strategy;
@@ -10,6 +10,7 @@ public class AIPlayer extends  Player{
      * Creates an Ai player with the given name
      *
      * @param name the player's name
+     * @param strategy how this player pick their move
      */
     public AIPlayer(String name, AIStrategy strategy) {
         super(name);
@@ -31,6 +32,6 @@ public class AIPlayer extends  Player{
      * @return the chosen move, or null if there's no move
      */
     public Move chooseMove(Board board) {
-        return strategy.chooseMove(___, ___);
+        return strategy.chooseMove(board, getRack());
     }
 }

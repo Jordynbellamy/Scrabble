@@ -53,7 +53,7 @@ public class GameModel {
     /**
      * Dependency-injection constructor to permit deterministic unit tests.
      * The supplied board should initially be empty.
-     * If every player is human
+     * Every player is human
      *
      * @param numPlayers number of players (2 through 4)
      * @param board      game board
@@ -63,21 +63,7 @@ public class GameModel {
      */
     public GameModel(int numPlayers, Board board, TileBag tileBag,
                      WordList wordList, Scorer scorer) {
-        if (numPlayers < MIN_PLAYERS || numPlayers > MAX_PLAYERS) {
-            throw new IllegalArgumentException("Scrabble requires 2 to 4 players.");
-        }
-        this.board = Objects.requireNonNull(board, "board");
-        this.tileBag = Objects.requireNonNull(tileBag, "tileBag");
-        this.wordList = Objects.requireNonNull(wordList, "wordList");
-        this.scorer = Objects.requireNonNull(scorer, "scorer");
-        this.players = new ArrayList<>();
-        for (int i = 0; i < numPlayers; i++) {
-            Player player = new Player("Player " + (i + 1));
-            player.refillRack(tileBag);
-            players.add(player);
-        }
-
-
+        this(numPlayers, 0, new PassStrategy(), board, tileBag, wordList, scorer);
     }
     /**
      * Dependency-injection constructor for games with AI players, so tests can

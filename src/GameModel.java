@@ -44,8 +44,21 @@ public class GameModel {
     }
 
     /**
+     * Creates a game with a mix of human and AI players. Humans take their
+     * turns first, followed by the AI players.
+     *
+     * @param humanPlayers number of human players (at least 1)
+     * @param aiPlayers    number of AI players (0 or more)
+     */
+    public GameModel(int humanPlayers, int aiPlayers) {
+        this(humanPlayers, aiPlayers, new PassStrategy(), //TODO
+                new Board(Board.SIZE, Board.SIZE), new TileBag(), new WordList(), new Scorer());
+    }
+
+    /**
      * Dependency-injection constructor to permit deterministic unit tests.
      * The supplied board should initially be empty.
+     * Every player is human
      *
      * @param numPlayers number of players (2 through 4)
      * @param board      game board
@@ -55,18 +68,46 @@ public class GameModel {
      */
     public GameModel(int numPlayers, Board board, TileBag tileBag,
                      WordList wordList, Scorer scorer) {
-        if (numPlayers < MIN_PLAYERS || numPlayers > MAX_PLAYERS) {
-            throw new IllegalArgumentException("Scrabble requires 2 to 4 players.");
+        this(numPlayers, 0, new PassStrategy(), board, tileBag, wordList, scorer);
+    }
+    /**
+     * Dependency-injection constructor for games with AI players, so tests can
+     * control the tiles, dictionary and AI strategy. Humans take their turns
+     * first, followed by the AI players.
+     *
+     * @param humanPlayers number of human players (at least 1)
+     * @param aiPlayers    number of AI players (0 or more)
+     * @param aiStrategy   strategy every AI player uses to pick moves
+     * @param board        game board
+     * @param tileBag      tile bag
+     * @param wordList     loaded dictionary
+     * @param scorer       move scorer
+     * @throws IllegalArgumentException if there is no human player or the
+     *         total is not between 2 and 4
+     */
+    public GameModel(int humanPlayers, int aiPlayers, AIStrategy aiStrategy, Board board,
+                     TileBag tileBag, WordList wordList, Scorer scorer) {
+        int total = humanPlayers + aiPlayers;
+        if (humanPlayers < 1 || total < MIN_PLAYERS || total > MAX_PLAYERS) {
+            throw new IllegalArgumentException(
+                    "Scrabble requires 2 to 4 players, including at least one human.");
         }
         this.board = Objects.requireNonNull(board, "board");
         this.tileBag = Objects.requireNonNull(tileBag, "tileBag");
         this.wordList = Objects.requireNonNull(wordList, "wordList");
         this.scorer = Objects.requireNonNull(scorer, "scorer");
         this.players = new ArrayList<>();
-        for (int i = 0; i < numPlayers; i++) {
+
+        for (int i = 0; i < humanPlayers; i++) {
             Player player = new Player("Player " + (i + 1));
             player.refillRack(tileBag);
             players.add(player);
+        }
+
+        for (int i = 0; i < aiPlayers; i++) {
+            AIPlayer ai = new AIPlayer("AI " + (i + 1), aiStrategy);
+            ai.refillRack(tileBag);
+            players.add(ai);
         }
     }
 
@@ -387,6 +428,60 @@ public class GameModel {
 
     private void advanceTurn() {
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
+    }
+    /** @return true if the player whose turn it is, is AI */
+    public boolean isCurrentPlayerAI() {
+        return getCurrentPlayer().isAI();
+    }
+
+    /**
+     * Runs the current AI player's whole turn: picks a move and applies it.
+     * Does nothing on a human's turn.
+     *
+     * @return true if an AI turn was taken, false if it's a human's turn
+     */
+    public boolean playAITurn() {
+        if (!isCurrentPlayerAI()) {
+            return false;
+        }
+        AIPlayer ai = (AIPlayer) getCurrentPlayer();
+        applyAIMove(ai.chooseMove(board));
+        return true;
+    }
+
+    /**
+     * Applies a move chosen by the current AI player. If the move is null or
+     * illegal, the AI swaps its whole rack instead, or passes if the bag has
+     * fewer than seven tiles.
+     *
+     * @param move the move to play, or null if the AI found none
+     */
+    public void applyAIMove(Move move) {
+        if (!isCurrentPlayerAI()) {
+            return;
+        }
+        if (move != null && playWord(move.getWord(), move.getRow(), move.getCol(), move.isAcross())) {
+            return; // the move was legal and has been played
+        }
+        boolean swapped = tileBag.size() >= RACK_SIZE
+                && exchangeTiles(rackAsString(getCurrentPlayer()));
+        if (!swapped) {
+            passTurn(); // bag too low, or the swap was rejected (e.g. a blank tile)
+        }
+    }
+
+    /**
+     * Builds a string of all the letters in a player's rack, e.g. "AEIRSTN".
+     *
+     * @param player the player whose rack to read
+     * @return the rack's letters as one string
+     */
+    private String rackAsString(Player player) {
+        StringBuilder letters = new StringBuilder();
+        for (Tile tile : player.getRack()) {
+            letters.append(tile.getLetter());
+        }
+        return letters.toString();
     }
 
     /**

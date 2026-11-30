@@ -37,7 +37,7 @@ public class TileBagTest {
 
     @Test
     public void hasCorrectPoints(){
-        List<Tile> allTiles = bag.draw(98);
+        List<Tile> allTiles = bag.draw(100);
 
         int point = 0;
         for(Tile tile: allTiles){
@@ -73,7 +73,7 @@ public class TileBagTest {
      */
     @Test
     public void testSize(){
-        assertEquals(98, bag.size());
+        assertEquals(100, bag.size());
     }
 
     /**
@@ -83,7 +83,7 @@ public class TileBagTest {
     public void testIsEmpty(){
         assertFalse(bag.isEmpty());
 
-        List<Tile> allTiles = bag.draw(98);
+        List<Tile> allTiles = bag.draw(100);
         assertTrue(bag.isEmpty());
     }
 

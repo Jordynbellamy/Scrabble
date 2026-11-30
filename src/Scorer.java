@@ -212,8 +212,8 @@ public class Scorer {
     /**
      * Returns the points for one tile on the board. Uppercase letters are normal
      * tiles. Lowercase letters are blank tiles, which are always worth 0.
-            *
-            * @param letter the letter on the square
+     *
+     * @param letter the letter on the square
      * @return the points the tile is worth
      */
     private int squareValue(char letter) {
@@ -224,7 +224,7 @@ public class Scorer {
     }
 
     /**
-     * Validates a rectangular board and makes an uppercase copy.
+     * Validates a rectangular board and makes a copy.
      *
      * @param board a board containing letters and supported empty markers
      * @return a new board with NUL for empty cells

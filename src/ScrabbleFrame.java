@@ -19,6 +19,9 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
     /** Pause before an AI move is applied, so players can see what happened. */
     private static final int AI_DELAY_MS = 600;
 
+    private boolean gameOverShown = false;
+
+
     /** True while an AI is picking its move, so only one AI turn runs at a time. */
     private boolean aiTurnRunning = false;
     /**
@@ -98,9 +101,14 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         for (int row = 0; row < Board.SIZE; row++) {
             for (int col = 0; col < Board.SIZE; col++) {
                 Tile tile = model.getBoard().getTile(row, col);
-                if (tile != null) {
+                if (tile != null && tile.isBlank()) {
+                    squares[row][col].setText("" + Character.toLowerCase(tile.getLetter()));
+                    squares[row][col].setToolTipText("Blank tile, worth 0 points");
+                    squares[row][col].setBackground(Color.LIGHT_GRAY);
+                } else if (tile != null) {
                     squares[row][col].setText("" + tile.getLetter());
-                    squares[row][col].setBackground(Color.LIGHT_GRAY); //Placed tiles are grey
+                    squares[row][col].setToolTipText(null);
+                    squares[row][col].setBackground(Color.LIGHT_GRAY);
                 } else if (row == Board.SIZE / 2 && col == Board.SIZE / 2) {
                     squares[row][col].setText("*");
                     squares[row][col].setBackground(null); //null goes back to the normal button colour
@@ -119,13 +127,55 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
 
 
         Player current = model.getCurrentPlayer();
+
         if (current.isAI()) {
             rackLabel.setText(current.getName() + " is taking its turn"); //Don't show the AI's tiles
         } else {
             rackLabel.setText(current.getName() + "'s tiles: " + current.getRack());
-            statusLabel.setText("Click a square to start your word on, or exchange or pass");
+            statusLabel.setText("Click a square to start your word on, or exchange or pass. Type ? for a blank");
         }
         wordField.setText("");
+
+        if (model.isGameOver()) {
+            showGameOver();
+        }
+    }
+
+    /** Shows the final scores and the winner once the game has ended */
+    private void showGameOver() {
+        String winners = "";
+        for (Player winner : model.getWinners()) {
+            if (!winners.isEmpty()) {
+                winners += " and ";
+            }
+            winners += winner.getName();
+        }
+        statusLabel.setText("Game over! Winner: " + winners);
+
+        if (!gameOverShown) { //Only show the popup once
+            gameOverShown = true;
+            String finalScores = "";
+            for (Player player : model.getPlayers()) {
+                finalScores += player.getName() + ": " + player.getScore() + "\n";
+            }
+            JOptionPane.showMessageDialog(this, "Final scores:\n" + finalScores + "\nWinner: " + winners,
+                    "Game over", JOptionPane.INFORMATION_MESSAGE);
+        }
+    }
+
+    /**
+     * Asks the player which letter a blank tile should be
+     *
+     * @param blankNumber which blank in the word this is (1 for the first blank, 2 for the second)
+     * @return the letter picked, or null if the player closed the picker
+     */
+    public Character askBlankLetter(int blankNumber) {
+        Character[] letters = new Character[26];
+        for (int i = 0; i < 26; i++) {
+            letters[i] = (char) ('A' + i);
+        }
+        return (Character) JOptionPane.showInputDialog(this, "Which letter should blank #" + blankNumber + " be?",
+                "Blank tile", JOptionPane.QUESTION_MESSAGE, null, letters, letters[0]);
     }
 
     /**
@@ -181,7 +231,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
      * window doesn't freeze, then applies the move back on the Swing thread.
      */
     private void startAITurnIfNeeded() {
-        if (aiTurnRunning || !model.isCurrentPlayerAI()) {
+        if (aiTurnRunning || model.isGameOver() || !model.isCurrentPlayerAI()) {
             return;
         }
         aiTurnRunning = true;

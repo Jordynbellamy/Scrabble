@@ -164,3 +164,77 @@ Iniodu Jackson: Updated the UML class diagram for Milestone 2.
 Jordyn Bellamy: ScrabbleFrame (the view), ScrabbleController (the controller), updating GameModelTest for the event model, README, building the jar, submitting to Brightspace
 
 Peculiar Ojediran: Updated the two sequence diagrams for Milestone 2.
+
+---
+
+Milestone 3:
+
+Scrabble now has blank tiles, premium squares and AI players, and the game ends with final scoring. 2-4 players take turns, and any of them can be played by the computer.
+
+Running it:
+
+Make sure wordlist.txt is in the same folder as the jar, then run:
+
+java -jar Scrabble.jar
+
+To run it from IntelliJ, run ScrabbleFrame.
+
+How to play:
+
+- Pick the number of human and AI players (2-4 total) in the box that opens
+- Place words, exchange tiles and pass the same way as Milestone 2
+- To use a blank tile, type ? where it goes in the word (for example C?T) and pick its letter in the box that opens. Blanks show in lowercase on the board and are worth 0 points. To exchange a blank, type ?
+- [Person 1: what the premium squares look like]
+
+The game ends when the bag is empty and a player uses all their tiles, or when every player has had two scoreless turns in a row. Each player loses the points left on their rack, and a player who used all their tiles gains everyone else's leftover points. The final scores and winner are then shown.
+
+What's included:
+
+- Scrabble.jar - source code, compiled classes and JUnit tests
+- src/ - the game code
+- test/ - JUnit 5 tests
+- wordlist.txt - the word list
+- UML class diagram, updated for Milestone 3
+- 2 sequence diagrams: placing a word on a premium square, and an AI player taking their turn
+
+Current state:
+
+Milestone 3 is complete. The bag has 100 tiles including 2 blanks, which can be played as any letter and are always worth 0 points. [Person 1: premium squares] [Person 3: how the AI selects a legal move and takes its turn]. The Milestone 2 issues are fixed: the game now ends, and Player.addTile no longer lets a rack go over 7 tiles.
+
+Changes since Milestone 2:
+
+- Tile has a blank field, createBlank(), isBlank() and assignLetter(char). A played blank is a new Tile showing the chosen letter, worth 0, since letter is final
+- A lowercase letter in a word means a blank (CaT), like in real Scrabble notation. GameModel passes blanks to Scorer as lowercase letters, and Scorer scores them as 0, so Scorer still works on a char[][]
+- GameModel has scorelessTurns and gameOver, with isGameOver() and getWinners(). passTurn() now returns a boolean like the other moves
+- ScrabbleController has chooseBlankLetters and ScrabbleFrame has askBlankLetter for the letter picker. ScrabbleFrame shows the final scores when the game ends
+- [Person 1: premium square changes]
+- [Persons 3 and 4: AI changes]
+- The UML class diagram was updated with all of the above
+
+New data structures:
+
+The tile bag is still an ArrayList<Tile>, now with 100 tiles. [Person 1: premium squares] [Persons 3 and 4: AI]
+
+Testing:
+
+TileTest, TileBagTest, PlayerTest, ScorerTest and GameModelTest have new tests for blank tiles (creating, scoring and exchanging them), the 100-tile bag, the game ending and final scoring, and addTile on a full rack. [Person 1: premium square tests] [Person 3: AI tests]
+
+There are no GUI tests.
+
+Failing tests: none, all tests pass.
+
+Known issues:
+
+- The word list still includes some names and abbreviations that aren't allowed in real Scrabble
+- The game ends after two scoreless rounds instead of the official six scoreless turns
+- The current player's tiles are still shown as text, for example A(1), instead of as tile buttons
+
+Contributions: Milestone 3
+
+Kosi Chukwuezi: [fill in]
+
+Iniodu Jackson: [fill in]
+
+Jordyn Bellamy: Blank tiles, the game ending and final scoring, the addTile rack check, their JUnit tests, README known issues and changes since Milestone 2
+
+Peculiar Ojediran: [fill in]

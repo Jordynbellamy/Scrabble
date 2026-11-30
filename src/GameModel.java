@@ -13,11 +13,14 @@ import java.util.Set;
  *
  * @author Ojediran Peculiar
  * @author Kosi Chukwuezi
+ * @author Jordyn Bellamy
  */
 public class GameModel {
     private static final int MIN_PLAYERS = 2;
     private static final int MAX_PLAYERS = 4;
     private static final int RACK_SIZE = 7;
+    private static final int SCORELESS_ROUNDS_TO_END = 2;
+    private static final String GAME_OVER = "The game is over.";
 
     private final Board board;
     private final TileBag tileBag;
@@ -26,6 +29,8 @@ public class GameModel {
     private final List<Player> players;
     private int currentPlayerIndex;
     private String lastError = "";
+    private int scorelessTurns = 0;
+    private boolean gameOver = false;
     private final List<ScrabbleView> views = new ArrayList<>();
 
     /**
@@ -126,6 +131,32 @@ public class GameModel {
         return currentPlayerIndex;
     }
 
+    /** @return true once the game has ended */
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
+    /**
+     * Returns the player or players with the highest score. There is more than
+     * one player in the list if the top score is tied.
+     *
+     * @return the players with the highest score
+     */
+    public List<Player> getWinners() {
+        List<Player> winners = new ArrayList<>();
+        int best = Integer.MIN_VALUE;
+        for (Player player : players) {
+            if (player.getScore() > best) {
+                best = player.getScore();
+                winners.clear();
+                winners.add(player);
+            } else if (player.getScore() == best) {
+                winners.add(player);
+            }
+        }
+        return winners;
+    }
+
     /**
      * Subscribes a view so it is notified of every change to the game.
      *
@@ -190,7 +221,7 @@ public class GameModel {
      * Validates, scores, and commits a placement. Invalid moves do not remove
      * tiles, modify scores, or advance the turn.
      *
-     * @param word   full main word, including matching letters on the board
+     * @param word   full main word, including matching letters on the board. A lowercase letter means a blank tile is played as that letter
      * @param row    zero-based starting row
      * @param col    zero-based starting column
      * @param across true for left-to-right, false for top-to-bottom
@@ -198,10 +229,15 @@ public class GameModel {
      */
     public boolean playWord(String word, int row, int col, boolean across) {
         lastError = "";
+        if (gameOver) {
+            return reject(GAME_OVER);
+        }
         if (word == null || !word.trim().matches("[A-Za-z]{2,15}")) {
             return reject("A word must have 2 to 15 letters.");
         }
-        String upper = word.trim().toUpperCase(Locale.ROOT);
+        String typed = word.trim();
+        String upper = typed.toUpperCase(Locale.ROOT);
+
         if (row < 0 || col < 0 || row >= Board.SIZE || col >= Board.SIZE
                 || (across && col + upper.length() > Board.SIZE)
                 || (!across && row + upper.length() > Board.SIZE)) {
@@ -222,6 +258,7 @@ public class GameModel {
             int r = row + (across ? 0 : i);
             int c = col + (across ? i : 0);
             char letter = upper.charAt(i);
+            boolean useBlank = Character.isLowerCase(typed.charAt(i));
             coversCentre |= r == Board.SIZE / 2 && c == Board.SIZE / 2;
             Tile existing = board.getTile(r, c);
             if (existing != null) {
@@ -231,14 +268,24 @@ public class GameModel {
                 proposedTiles.add(existing); // Reuse rather than replacing this tile.
                 connected = true;
             } else {
-                Tile chosen = takeMatchingTile(unusedRack, letter);
-                if (chosen == null) {
-                    return reject("Your rack does not contain the required letters.");
+                Tile chosen;
+                if (useBlank) {
+                    chosen = takeBlankTile(unusedRack, letter);
+                    if (chosen == null) {
+                        return reject("You do not have a blank tile to use.");
+                    }
+                    neededLetters.append(Tile.BLANK); //The '?' tile leaves the rack
+                    after[r][c] = Character.toLowerCase(letter);
+                } else {
+                    chosen = takeMatchingTile(unusedRack, letter);
+                    if (chosen == null) {
+                        return reject("Your rack does not contain the required letters.");
+                    }
+                    neededLetters.append(letter);
+                    after[r][c] = letter;
                 }
                 proposedTiles.add(chosen);
-                neededLetters.append(letter);
                 newPositions.add(new int[] { r, c });
-                after[r][c] = letter;
                 if (neighboursOldTile(before, r, c)) {
                     connected = true;
                 }
@@ -285,7 +332,12 @@ public class GameModel {
         }
         getCurrentPlayer().addScore(points);
         getCurrentPlayer().refillRack(tileBag);
-        advanceTurn();
+        scorelessTurns = 0;
+        if (getCurrentPlayer().getRack().isEmpty()) {
+            endGame(getCurrentPlayer());
+        } else {
+            advanceTurn();
+        }
         notifyViews();
         return true;
     }
@@ -294,13 +346,16 @@ public class GameModel {
      * Exchanges one or more owned tiles. At least seven tiles must remain in
      * the bag before an exchange, as required by standard Scrabble rules.
      *
-     * @param letters letters to exchange
+     * @param letters letters to exchange, using '?' for a blank tile
      * @return true if the tiles were exchanged and the turn advanced
      */
     public boolean exchangeTiles(String letters) {
         lastError = "";
-        if (letters == null || !letters.trim().matches("[A-Za-z]{1,7}")) {
-            return reject("Enter 1 to 7 letters to exchange.");
+        if (gameOver) {
+            return reject(GAME_OVER);
+        }
+        if (letters == null || !letters.trim().matches("[A-Za-z?]{1,7}")) {
+            return reject("Enter 1 to 7 letters to exchange (? for a blank).");
         }
         String upper = letters.trim().toUpperCase(Locale.ROOT);
         if (!getCurrentPlayer().hasLetters(upper)) {
@@ -315,16 +370,60 @@ public class GameModel {
         }
         getCurrentPlayer().refillRack(tileBag); // Draw BEFORE returning old tiles.
         tileBag.returnTiles(returned);
-        advanceTurn();
+        endScorelessTurn();
         notifyViews();
         return true;
     }
 
-    /** Passes without placing or exchanging tiles. */
-    public void passTurn() {
+    /** Passes without placing or exchanging tiles.
+     * @return true if the turn was passed, false if the game is already over
+     * */
+    public boolean passTurn() {
         lastError = "";
-        advanceTurn();
+        if (gameOver) {
+            return reject(GAME_OVER);
+        }
+        endScorelessTurn();
         notifyViews();
+        return true;
+    }
+
+    /**
+     * Ends a turn where no points were scored (a pass or an exchange). If every
+     * player has had two scoreless turns in a row, the game ends. Otherwise the
+     * next player goes.
+     */
+    private void endScorelessTurn() {
+        scorelessTurns++;
+        if (scorelessTurns >= SCORELESS_ROUNDS_TO_END * players.size()) {
+            endGame(null);
+        } else {
+            advanceTurn();
+        }
+    }
+
+    /**
+     * Ends the game and does the final scoring. Every player loses the points of
+     * the tiles left on their rack. If a player used all their tiles, they gain
+     * the total of everyone else's leftover tiles.
+     *
+     * @param wentOut the player who used all their tiles, or null if the game
+     *                ended because of scoreless turns
+     */
+    private void endGame(Player wentOut) {
+        int leftover = 0;
+        for (Player player : players) {
+            int rackValue = 0;
+            for (Tile tile : player.getRack()) {
+                rackValue += tile.getPoints();
+            }
+            player.addScore(-rackValue);
+            leftover += rackValue;
+        }
+        if (wentOut != null) {
+            wentOut.addScore(leftover);
+        }
+        gameOver = true;
     }
 
     private void advanceTurn() {
@@ -364,10 +463,10 @@ public class GameModel {
         if (move != null && playWord(move.getWord(), move.getRow(), move.getCol(), move.isAcross())) {
             return; // the move was legal and has been played
         }
-        if (tileBag.size() >= RACK_SIZE) {
-            exchangeTiles(rackAsString(getCurrentPlayer()));
-        } else {
-            passTurn();
+        boolean swapped = tileBag.size() >= RACK_SIZE
+                && exchangeTiles(rackAsString(getCurrentPlayer()));
+        if (!swapped) {
+            passTurn(); // bag too low, or the swap was rejected (e.g. a blank tile)
         }
     }
 
@@ -404,11 +503,29 @@ public class GameModel {
             for (int col = 0; col < Board.SIZE; col++) {
                 Tile tile = board.getTile(row, col);
                 if (tile != null) {
-                    state[row][col] = Character.toUpperCase(tile.getLetter());
+                    char letter = Character.toUpperCase(tile.getLetter());
+                    //Blank tiles are stored lowercase so the Scorer gives them 0 points
+                    state[row][col] = tile.isBlank() ? Character.toLowerCase(letter) : letter;
                 }
             }
         }
         return state;
+    }
+
+    /**
+     * Takes a blank tile from the unused tiles and gives it a letter.
+     *
+     * @param unused the rack tiles not used yet in this move
+     * @param letter the letter the blank will stand for
+     * @return the blank showing the letter, or null if there is no blank left
+     */
+    private static Tile takeBlankTile(List<Tile> unused, char letter) {
+        for (int i = 0; i < unused.size(); i++) {
+            if (unused.get(i).isBlank()) {
+                return unused.remove(i).assignLetter(letter);
+            }
+        }
+        return null;
     }
 
     private static char[][] copyOf(char[][] board) {
@@ -488,6 +605,6 @@ public class GameModel {
             r += dr;
             c += dc;
         }
-        return word.toString();
+        return word.toString().toUpperCase(Locale.ROOT);
     }
 }

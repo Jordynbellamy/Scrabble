@@ -47,8 +47,12 @@ public class Player {
     /**
      * Add a single tile to the player's rack
      * @param tile the tile to add
+     * @throws IllegalStateException if the rack already has 7 tiles
      */
     public void addTile(Tile tile){
+        if (rack.size() >= RACK_SIZE) {
+            throw new IllegalStateException("The rack already has " + RACK_SIZE + " tiles.");
+        }
         rack.add(tile);
     }
 

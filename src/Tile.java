@@ -1,5 +1,6 @@
 /**
  * Represents a single Scrabble letter tile with a letter and a point value.
+ * @author Jordyn Bellamy
  */
 public class Tile {
 
@@ -8,12 +9,12 @@ public class Tile {
     private final int points;
     private final boolean blank;
     /**
-     * Creates a tile with the given letter and point value.
+     * Creates a normal (non-blank) tile with the given letter and point value.
      *
      * @param letter the letter on the tile
      * @param points the point value of the tile
      */
-    public Tile (char letter, int points){
+    public Tile(char letter, int points){
         this(letter, points, false);
     }
     /**

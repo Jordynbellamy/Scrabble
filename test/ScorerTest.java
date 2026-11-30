@@ -76,4 +76,34 @@ public class ScorerTest {
 
         assertEquals(59, scorer.calculateMoveScore(before, after));
     }
+
+    /**
+     * Tests that a blank tile (lowercase letter) is worth 0 points.
+     * CaT with the A as a blank is C(3) + a(0) + T(1) = 4
+     */
+    @Test
+    public void testBlankScoresZero() {
+        char[][] before = new char[15][15];
+        char[][] after = new char[15][15];
+        after[7][6] = 'C';
+        after[7][7] = 'a';
+        after[7][8] = 'T';
+
+        assertEquals(4, scorer.calculateMoveScore(before, after));
+    }
+
+    /**
+     * Tests that a blank already on the board is still worth 0 when a word is built on it.
+     * aT is a(0) + T(1) = 1
+     */
+    @Test
+    public void testBlankOnBoardStaysZero() {
+        char[][] before = new char[15][15];
+        char[][] after = new char[15][15];
+        before[7][7] = 'a';
+        after[7][7] = 'a';
+        after[7][8] = 'T';
+
+        assertEquals(1, scorer.calculateMoveScore(before, after));
+    }
 }

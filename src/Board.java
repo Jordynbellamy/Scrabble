@@ -13,6 +13,37 @@ public class Board {
     //The standard size of a Scrabble board row or column is 15 squares
     public static final int SIZE = 15;
 
+    // Each character describes one square: normal, double/triple letter or word.
+    private static final String[] PREMIUM_LAYOUT = {
+        "T..d...T...d..T", ".D...t...t...D.", "..D...d.d...D..",
+        "d..D...d...D..d", "....D.....D....", ".t...t...t...t.",
+        "..d...d.d...d..", "T..d...D...d..T", "..d...d.d...d..",
+        ".t...t...t...t.", "....D.....D....", "d..D...d...D..d",
+        "..D...d.d...D..", ".D...t...t...D.", "T..d...T...d..T"
+    };
+
+    /**
+     * Returns the standard premium at a square. Nonstandard board sizes use
+     * ordinary squares until a custom layout is supplied in a later milestone.
+     * @param row zero-based row
+     * @param col zero-based column
+     * @return the square's permanent premium type
+     * @throws IllegalArgumentException if the square is outside this board
+     */
+    public PremiumSquare getPremium(int row, int col) {
+        if (!isOnBoard(row, col)) {
+            throw new IllegalArgumentException("Square is outside the board.");
+        }
+        if (rows != SIZE || columns != SIZE) return PremiumSquare.NORMAL;
+        switch (PREMIUM_LAYOUT[row].charAt(col)) {
+            case 'd': return PremiumSquare.DL;
+            case 't': return PremiumSquare.TL;
+            case 'D': return PremiumSquare.DW;
+            case 'T': return PremiumSquare.TW;
+            default: return PremiumSquare.NORMAL;
+        }
+    }
+
     private int rows;
 
     private int columns;

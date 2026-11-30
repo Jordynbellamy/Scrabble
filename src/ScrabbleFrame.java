@@ -15,7 +15,6 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
     private final JTextField wordField = new JTextField(10);
     private final JRadioButton acrossButton = new JRadioButton("Across", true);
     private final JRadioButton downButton = new JRadioButton("Down");
-    private boolean gameOverShown = false;
 
     /**
      * Builds the window and connects it to the model and controller
@@ -93,20 +92,23 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         for (int row = 0; row < Board.SIZE; row++) {
             for (int col = 0; col < Board.SIZE; col++) {
                 Tile tile = model.getBoard().getTile(row, col);
-                if (tile != null && tile.isBlank()) {
-                    squares[row][col].setText("" + Character.toLowerCase(tile.getLetter()));
-                    squares[row][col].setToolTipText("Blank tile, worth 0 points");
-                    squares[row][col].setBackground(Color.LIGHT_GRAY);
-                } else if (tile != null) {
+                if (tile != null) {
                     squares[row][col].setText("" + tile.getLetter());
-                    squares[row][col].setToolTipText(null);
-                    squares[row][col].setBackground(Color.LIGHT_GRAY);
-                } else if (row == Board.SIZE / 2 && col == Board.SIZE / 2) {
-                    squares[row][col].setText("*");
-                    squares[row][col].setBackground(null); //null goes back to the normal button colour
+                    squares[row][col].setToolTipText("" + tile.getLetter());
+                    squares[row][col].setBackground(Color.LIGHT_GRAY); //Placed tiles are grey
                 } else {
-                    squares[row][col].setText("");
-                    squares[row][col].setBackground(null); //Removes the highlight from a selected square
+                    PremiumSquare premium = model.getBoard().getPremium(row, col);
+                    squares[row][col].setText(premium.getLabel());
+                    squares[row][col].setToolTipText(premium == PremiumSquare.NORMAL
+                            ? "Ordinary square" : premium.name() + " (new tiles only)");
+                    squares[row][col].setOpaque(true);
+                    switch (premium) {
+                        case DL: squares[row][col].setBackground(new Color(173, 216, 230)); break;
+                        case TL: squares[row][col].setBackground(new Color(100, 149, 237)); break;
+                        case DW: squares[row][col].setBackground(new Color(255, 182, 193)); break;
+                        case TW: squares[row][col].setBackground(new Color(240, 128, 128)); break;
+                        default: squares[row][col].setBackground(null);
+                    }
                 }
             }
         }
@@ -119,49 +121,8 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
 
         Player current = model.getCurrentPlayer();
         rackLabel.setText(current.getName() + "'s tiles: " + current.getRack());
-        statusLabel.setText("Click a square to start your word on, or exchange or pass. Type ? for a blank");
+        statusLabel.setText("Click a square to start your word on, or exchange or pass");
         wordField.setText("");
-
-        if (model.isGameOver()) {
-            showGameOver();
-        }
-    }
-
-    /** Shows the final scores and the winner once the game has ended */
-    private void showGameOver() {
-        String winners = "";
-        for (Player winner : model.getWinners()) {
-            if (!winners.isEmpty()) {
-                winners += " and ";
-            }
-            winners += winner.getName();
-        }
-        statusLabel.setText("Game over! Winner: " + winners);
-
-        if (!gameOverShown) { //Only show the popup once
-            gameOverShown = true;
-            String finalScores = "";
-            for (Player player : model.getPlayers()) {
-                finalScores += player.getName() + ": " + player.getScore() + "\n";
-            }
-            JOptionPane.showMessageDialog(this, "Final scores:\n" + finalScores + "\nWinner: " + winners,
-                    "Game over", JOptionPane.INFORMATION_MESSAGE);
-        }
-    }
-
-    /**
-     * Asks the player which letter a blank tile should be
-     *
-     * @param blankNumber which blank in the word this is (1 for the first blank, 2 for the second)
-     * @return the letter picked, or null if the player closed the picker
-     */
-    public Character askBlankLetter(int blankNumber) {
-        Character[] letters = new Character[26];
-        for (int i = 0; i < 26; i++) {
-            letters[i] = (char) ('A' + i);
-        }
-        return (Character) JOptionPane.showInputDialog(this, "Which letter should blank #" + blankNumber + " be?",
-                "Blank tile", JOptionPane.QUESTION_MESSAGE, null, letters, letters[0]);
     }
 
     /**

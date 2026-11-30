@@ -128,7 +128,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
     }
 
     /** Shows the final scores and the winner once the game has ended */
-    private void showGameIver() {
+    private void showGameOver() {
         String winners = "";
         for (Player winner : model.getWinners()) {
             if (!winners.isEmpty()) {

@@ -330,6 +330,60 @@ public class GameModel {
     private void advanceTurn() {
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
     }
+    /** @return true if the player whose turn it is, is AI */
+    public boolean isCurrentPlayerAI() {
+        return getCurrentPlayer().isAI();
+    }
+
+    /**
+     * Runs the current AI player's whole turn: picks a move and applies it.
+     * Does nothing on a human's turn.
+     *
+     * @return true if an AI turn was taken, false if it's a human's turn
+     */
+    public boolean playAITurn() {
+        if (!isCurrentPlayerAI()) {
+            return false;
+        }
+        AIPlayer ai = (AIPlayer) getCurrentPlayer();
+        applyAIMove(ai.chooseMove(board));
+        return true;
+    }
+
+    /**
+     * Applies a move chosen by the current AI player. If the move is null or
+     * illegal, the AI swaps its whole rack instead, or passes if the bag has
+     * fewer than seven tiles.
+     *
+     * @param move the move to play, or null if the AI found none
+     */
+    public void applyAIMove(Move move) {
+        if (!isCurrentPlayerAI()) {
+            return;
+        }
+        if (move != null && playWord(move.getWord(), move.getRow(), move.getCol(), move.isAcross())) {
+            return; // the move was legal and has been played
+        }
+        if (tileBag.size() >= RACK_SIZE) {
+            exchangeTiles(rackAsString(getCurrentPlayer()));
+        } else {
+            passTurn();
+        }
+    }
+
+    /**
+     * Builds a string of all the letters in a player's rack, e.g. "AEIRSTN".
+     *
+     * @param player the player whose rack to read
+     * @return the rack's letters as one string
+     */
+    private String rackAsString(Player player) {
+        StringBuilder letters = new StringBuilder();
+        for (Tile tile : player.getRack()) {
+            letters.append(tile.getLetter());
+        }
+        return letters.toString();
+    }
 
     /**
      * Records why a move was rejected and tells the views, so the GUI can

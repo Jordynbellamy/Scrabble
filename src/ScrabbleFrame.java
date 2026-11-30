@@ -5,6 +5,7 @@ import java.awt.*;
  * player's tiles, and the controls for each move
  *
  * @author Jordyn Bellamy
+ * author Kosi Chukwuezi
  */
 public class ScrabbleFrame extends JFrame implements ScrabbleView {
     private GameModel model;
@@ -15,7 +16,11 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
     private final JTextField wordField = new JTextField(10);
     private final JRadioButton acrossButton = new JRadioButton("Across", true);
     private final JRadioButton downButton = new JRadioButton("Down");
+    /** Pause before an AI move is applied, so players can see what happened. */
+    private static final int AI_DELAY_MS = 600;
 
+    /** True while an AI is picking its move, so only one AI turn runs at a time. */
+    private boolean aiTurnRunning = false;
     /**
      * Builds the window and connects it to the model and controller
      *
@@ -86,6 +91,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         pack();
         setVisible(true);
+        startAITurnIfNeeded();
     }
     /** Shows the board, scores, and current player's tiles from the model */
     public void redraw() {
@@ -111,9 +117,14 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         }
         scoresLabel.setText(scores);
 
+
         Player current = model.getCurrentPlayer();
-        rackLabel.setText(current.getName() + "'s tiles: " + current.getRack());
-        statusLabel.setText("Click a square to start your word on, or exchange or pass");
+        if (current.isAI()) {
+            rackLabel.setText(current.getName() + " is taking its turn"); //Don't show the AI's tiles
+        } else {
+            rackLabel.setText(current.getName() + "'s tiles: " + current.getRack());
+            statusLabel.setText("Click a square to start your word on, or exchange or pass");
+        }
         wordField.setText("");
     }
 
@@ -159,22 +170,54 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
     public void handleScrabbleUpdate(ScrabbleEvent e) {
         if (e.getMessage().isEmpty()) {
             redraw();
-        } else {
+            startAITurnIfNeeded();
+        } else if (!model.isCurrentPlayerAI()) {
             statusLabel.setText("Move rejected: " + e.getMessage());
         }
     }
 
     /**
-     * Asks how many players there are, then opens the game
+     * If it's an AI player's turn, picks its move on a background thread so the
+     * window doesn't freeze, then applies the move back on the Swing thread.
+     */
+    private void startAITurnIfNeeded() {
+        if (aiTurnRunning || !model.isCurrentPlayerAI()) {
+            return;
+        }
+        aiTurnRunning = true;
+        AIPlayer ai = (AIPlayer) model.getCurrentPlayer();
+        statusLabel.setText(ai.getName() + " is thinking...");
+
+        new SwingWorker<Move, Void>() {
+            @Override
+            protected Move doInBackground() throws Exception {
+                Thread.sleep(AI_DELAY_MS);
+                return ai.chooseMove(model.getBoard()); //Only reads the board
+            }
+
+            @Override
+            protected void done() {
+                Move move;
+                try {
+                    move = get();
+                } catch (Exception ex) {
+                    move = null; //If the strategy crashes, the AI swaps or passes instead of freezing
+                }
+                aiTurnRunning = false; //Cleared before applying so the next AI can start
+                model.applyAIMove(move);
+            }
+        }.execute();
+    }
+    /**
+     * Asks how many human and AI players there are, then opens the game
      *
      * @param args not used
      */
     public static void main(String[] args) {
-        Integer[] options = {2, 3, 4};
-        Integer players = (Integer) JOptionPane.showInputDialog(null, "Number of players:",
-                "Scrabble", JOptionPane.QUESTION_MESSAGE, null, options, options[0]);
-        if (players != null) { //null means the dialog was closed
-            new ScrabbleFrame(new GameModel(players));
+        PlayerSetupDialog setup = new PlayerSetupDialog(null);
+        setup.setVisible(true); // waits here until the dialog closes
+        if (setup.isConfirmed()) {
+            new ScrabbleFrame(new GameModel(setup.getHumanCount(), setup.getAiCount()));
         }
     }
 }

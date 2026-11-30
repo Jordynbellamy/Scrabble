@@ -87,4 +87,22 @@ public class TileBagTest {
         assertTrue(bag.isEmpty());
     }
 
+    /**
+     * Test that a new bag has exactly two blank tiles worth 0 points
+     */
+    @Test
+    public void testBagHasTwoBlanks() {
+        List<Tile> allTiles = bag.draw(100);
+        int blanks = 0;
+        for (Tile tile : allTiles) {
+            if (tile.isBlank()) {
+                blanks++;
+                assertEquals(Tile.BLANK, tile.getLetter());
+                assertEquals(0, tile.getPoints());
+            }
+        }
+        assertEquals(2, blanks);
+    }
+
+
 }

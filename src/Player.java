@@ -53,6 +53,7 @@ public class Player {
         if (rack.size() >= RACK_SIZE) {
             throw new IllegalStateException("The rack already has " + RACK_SIZE + " tiles.");
         }
+        rack.add(tile);
     }
 
     /** Refill the rack when it doesn't have up to 7 tiles

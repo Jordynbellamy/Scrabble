@@ -247,7 +247,7 @@ public class Scorer {
                     normalized[row][column] = '\0';
                 } else {
                     getLetterValue(letter); // Reject unsupported tile characters.
-                    normalized[row][column] = Character.toUpperCase(letter);
+                    normalized[row][column] = letter;
                 }
             }
         }

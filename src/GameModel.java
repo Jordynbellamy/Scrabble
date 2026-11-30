@@ -414,7 +414,7 @@ public class GameModel {
                 }
             }
         }
-        return null;
+        return state;
     }
 
     /**

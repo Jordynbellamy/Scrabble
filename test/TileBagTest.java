@@ -20,7 +20,7 @@ public class TileBagTest {
      */
     @Test
     public void testBagHasCorrectTiles(){
-        List<Tile> allTiles = bag.draw(98);
+        List<Tile> allTiles = bag.draw(100);
 
         int count = 0;
         for(Tile tile: allTiles){

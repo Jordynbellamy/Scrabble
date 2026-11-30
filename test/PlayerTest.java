@@ -98,7 +98,7 @@ public class PlayerTest {
         assertFalse(player2.exchange(letters, bag));
 
         // empty the bag so there aren't enough tiles to exchange
-        bag.draw(98);
+        bag.draw(100);
         assertFalse(player1.exchange("CY",bag));
     }
 
@@ -136,4 +136,18 @@ public class PlayerTest {
         assertEquals("Jack (10): [E(1), L(1), E(1), C(1), Y(1), B(1), Z(1)]", player1.toString());
     }
 
+    /**
+     * Tests that addTile does not let a rack go over 7 tiles
+     */
+    @Test
+    public void testAddTileFullRack() {
+        giveTestRack(player1, "ABCDEFG");
+        try {
+            player1.addTile(new Tile('H', 4));
+            fail("addTile should not let the rack go over 7 tiles");
+        } catch (IllegalStateException e) {
+            //Expected, the rack was already full
+        }
+        assertEquals(7, player1.getRack().size());
+    }
 }

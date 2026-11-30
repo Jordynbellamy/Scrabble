@@ -27,6 +27,7 @@ public class ScrabbleController implements ActionListener {
      *
      * @param e the click
      */
+    @Override
     public void actionPerformed(ActionEvent e) {
         String[] command = e.getActionCommand().split(" "); //"SQUARE 7 7" becomes ["SQUARE", "7", "7"]
 
@@ -38,7 +39,10 @@ public class ScrabbleController implements ActionListener {
         } else if (command[0].equals("PLAY")) {
             if (selectedRow == -1) {
                 frame.setStatus("Click the square your word starts on first");
-            } else if (model.playWord(frame.getLetters(), selectedRow, selectedCol, frame.isAcross())) {
+                return;
+            }
+            String word = chooseBlankLetters(frame.getLetters());
+            if (word != null && model.playWord(word, selectedRow, selectedCol, frame.isAcross())) {
                 selectedRow = -1; //The word was played, so the next player starts with no square selected
             }
 
@@ -51,5 +55,32 @@ public class ScrabbleController implements ActionListener {
             model.passTurn();
             selectedRow = -1;
         }
+    }
+
+    /**
+     * Turns the typed word into the form the model expects. Normal letters become
+     * uppercase, and each '?' is replaced by the letter the player picks for that
+     * blank, in lowercase. For example C?T with A picked becomes CaT
+     *
+     * @param typed the word as the player typed it
+     * @return the word for the model, or null if the player cancelled picking a letter
+     */
+    private String chooseBlankLetters(String typed) {
+        StringBuilder word = new StringBuilder();
+        int blankNumber = 0;
+        for (char c : typed.trim().toCharArray()) {
+            if (c == Tile.BLANK) {
+                blankNumber++;
+                Character letter = frame.askBlankLetter(blankNumber);
+                if (letter == null) { //The player closed the picker
+                    frame.setStatus("Move cancelled, no letter was picked for the blank");
+                    return null;
+                }
+                word.append(Character.toLowerCase(letter));
+            } else {
+                word.append(Character.toUpperCase(c));
+            }
+        }
+        return word.toString();
     }
 }

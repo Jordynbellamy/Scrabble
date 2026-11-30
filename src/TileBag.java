@@ -42,6 +42,8 @@ public class TileBag {
         addTiles('X', 1, 8);
         addTiles('Y', 2, 4);
         addTiles('Z', 1, 10);
+        tiles.add(Tile.createBlank());
+        tiles.add(Tile.createBlank());
         Collections.shuffle(tiles);
     }
 

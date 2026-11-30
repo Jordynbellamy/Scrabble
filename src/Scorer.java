@@ -4,6 +4,7 @@
  * Player totals are stored by the game's Player class, not by this class.
  *
  * @author Iniodu Jackson
+ * @author Jordyn Bellamy
  */
 public class Scorer {
     private static final int RACK_SIZE = 7;
@@ -196,7 +197,7 @@ public class Scorer {
                         break;
                     }
                     length++;
-                    wordScore += getLetterValue(letter);
+                    wordScore += squareValue(letter);
                     hasNewTile = hasNewTile || before[row][column] == '\0';
                     position++;
                 }
@@ -208,9 +209,22 @@ public class Scorer {
         }
         return total;
     }
+    /**
+     * Returns the points for one tile on the board. Uppercase letters are normal
+     * tiles. Lowercase letters are blank tiles, which are always worth 0.
+     *
+     * @param letter the letter on the square
+     * @return the points the tile is worth
+     */
+    private int squareValue(char letter) {
+        if (Character.isLowerCase(letter)) {
+            return 0; //Blank tile
+        }
+        return getLetterValue(letter);
+    }
 
     /**
-     * Validates a rectangular board and makes an uppercase copy.
+     * Validates a rectangular board and makes a copy.
      *
      * @param board a board containing letters and supported empty markers
      * @return a new board with NUL for empty cells
@@ -233,7 +247,7 @@ public class Scorer {
                     normalized[row][column] = '\0';
                 } else {
                     getLetterValue(letter); // Reject unsupported tile characters.
-                    normalized[row][column] = Character.toUpperCase(letter);
+                    normalized[row][column] = letter;
                 }
             }
         }

@@ -109,12 +109,19 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
                     squares[row][col].setText("" + tile.getLetter());
                     squares[row][col].setToolTipText(null);
                     squares[row][col].setBackground(Color.LIGHT_GRAY);
-                } else if (row == Board.SIZE / 2 && col == Board.SIZE / 2) {
-                    squares[row][col].setText("*");
-                    squares[row][col].setBackground(null); //null goes back to the normal button colour
                 } else {
-                    squares[row][col].setText("");
-                    squares[row][col].setBackground(null); //Removes the highlight from a selected square
+                    PremiumSquare premium = model.getBoard().getPremium(row, col);
+                    squares[row][col].setText(premium.getLabel());
+                    squares[row][col].setToolTipText(premium == PremiumSquare.NORMAL
+                            ? "Ordinary square" : premium.name() + " (new tiles only)");
+                    squares[row][col].setOpaque(true);
+                    switch (premium) {
+                        case DL: squares[row][col].setBackground(new Color(173, 216, 230)); break;
+                        case TL: squares[row][col].setBackground(new Color(100, 149, 237)); break;
+                        case DW: squares[row][col].setBackground(new Color(255, 182, 193)); break;
+                        case TW: squares[row][col].setBackground(new Color(240, 128, 128)); break;
+                        default: squares[row][col].setBackground(null);
+                    }
                 }
             }
         }

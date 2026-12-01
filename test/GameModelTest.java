@@ -108,7 +108,7 @@ public class GameModelTest {
         assertTrue(game.playWord("8H", "HELLO"), game.getLastError());
         assertEquals('H', game.getBoard().getTile(7, 7).getLetter());
         assertEquals('O', game.getBoard().getTile(7, 11).getLetter());
-        assertEquals(8, game.getPlayers().get(0).getScore());
+        assertEquals(18, game.getPlayers().get(0).getScore());
         assertEquals(1, game.getCurrentPlayerIndex());
         assertEquals(7, game.getPlayers().get(0).getRack().size());
     }

@@ -5,7 +5,7 @@ import java.awt.*;
  * player's tiles, and the controls for each move
  *
  * @author Jordyn Bellamy
- * author Kosi Chukwuezi
+ * @author Kosi Chukwuezi
  */
 public class ScrabbleFrame extends JFrame implements ScrabbleView {
     private GameModel model;

@@ -172,7 +172,7 @@ Scrabble now has blank tiles, premium squares and AI players, and the game ends 
 
 Running it:
 
-Make sure wordlist.txt is in the same folder as the jar, then run:
+wordlist.txt is included inside the jar. Run it with Java 25:
 
 java -jar Scrabble.jar
 
@@ -183,7 +183,7 @@ How to play:
 - Pick the number of human and AI players (2-4 total) in the box that opens
 - Place words, exchange tiles and pass the same way as Milestone 2
 - To use a blank tile, type ? where it goes in the word (for example C?T) and pick its letter in the box that opens. Blanks show in lowercase on the board and are worth 0 points. To exchange a blank, type ?
-- - Premium squares are labelled and coloured on the board: DL light blue, TL dark blue, DW pink and TW red. Hover over a square to see what it is. The centre square is a double word, and a premium only counts for the turn a new tile is placed on it
+- Premium squares are labelled and coloured on the board: DL light blue, TL dark blue, DW pink and TW red. Hover over a square to see what it is. The centre square is a double word, and a premium only counts for the turn a new tile is placed on it
 - AI players take their turns automatically. The status bar says when an AI is thinking, and the board updates once it plays
 
 The game ends when the bag is empty and a player uses all their tiles, or when every player has had two scoreless turns in a row. Each player loses the points left on their rack, and a player who used all their tiles gains everyone else's leftover points. The final scores and winner are then shown.
@@ -199,7 +199,7 @@ What's included:
 
 Current state:
 
-Milestone 3 is complete. The bag has 100 tiles including 2 blanks, which can be played as any letter and are always worth 0 points. [Person 1: premium squares] [Person 3: how the AI selects a legal move and takes its turn]. The Milestone 2 issues are fixed: the game now ends, and Player.addTile no longer lets a rack go over 7 tiles.
+Milestone 3 is complete. The bag has 100 tiles including 2 blanks, which can be played as any letter and are always worth 0 points. The board has the standard layout of double and triple letter and word squares, and premiums only count on the turn a tile is placed on them. Any player can be an AI, which plays the highest-scoring legal word it can find (see How the AI plays below). The Milestone 2 issues are fixed: the game now ends, and Player.addTile no longer lets a rack go over 7 tiles.
 
 Changes since Milestone 2:
 
@@ -207,9 +207,12 @@ Changes since Milestone 2:
 - A lowercase letter in a word means a blank (CaT), like in real Scrabble notation. GameModel passes blanks to Scorer as lowercase letters, and Scorer scores them as 0, so Scorer still works on a char[][]
 - GameModel has scorelessTurns and gameOver, with isGameOver() and getWinners(). passTurn() now returns a boolean like the other moves
 - ScrabbleController has chooseBlankLetters and ScrabbleFrame has askBlankLetter for the letter picker. ScrabbleFrame shows the final scores when the game ends
-- [Person 1: - Added the PremiumSquare enum and Board.getPremium(). Scorer applies premiums to new tiles, and ScrabbleFrame colours the premium squares
-- [Persons 3 and 4:- Added AIPlayer, the AIStrategy interface, GreedyStrategy, PassStrategy and Move. GameModel takes human and AI player counts and runs AI turns, and ScrabbleFrame runs them on a background thread
+- Added the PremiumSquare enum and Board.getPremium(). Scorer applies premiums to new tiles, and ScrabbleFrame colours the premium squares
+- Added AIPlayer, the AIStrategy interface, GreedyStrategy, PassStrategy and Move. GameModel takes human and AI player counts and runs AI turns, and ScrabbleFrame runs them on a background thread
 - Added PlayerSetupDialog to pick the number of human and AI players
+- ScrabbleEvent now carries the board, players, current player, game over and winners, and GameModel fills these in for every update. ScrabbleFrame reads everything it shows from the event instead of calling the model, and asks ScrabbleController to play the AI's move. This lowers the coupling between the model and the view (Milestone 2 feedback)
+- The current player's tiles are shown as bold letters with their points written small, so they're easier to read (Milestone 2 feedback)
+- Added JavaDocs to the private helper methods in GameModel (Milestone 2 feedback)
 - The UML class diagram was updated with all of the above
 
 How the AI plays:
@@ -239,7 +242,6 @@ Known issues:
 
 - The word list still includes some names and abbreviations that aren't allowed in real Scrabble
 - The game ends after two scoreless rounds instead of the official six scoreless turns
-- The current player's tiles are still shown as text, for example A(1), instead of as tile buttons
 
 Contributions: Milestone 3
 
@@ -250,6 +252,6 @@ Updated scoring so premiums apply only when a new tile lands on them.
 Displayed premium labels and colours in the GUI. JUnit tests.
 Created the premium-square sequence diagram in PDF and draw.io formats.
 
-Jordyn Bellamy: Blank tiles, the game ending and final scoring, the addTile rack check, their JUnit tests, README known issues and changes since Milestone 2
+Jordyn Bellamy: Blank tiles, the game ending and final scoring, the addTile rack check, the Java Event Model update (ScrabbleEvent carries the game state), the clearer rack display, GameModel JavaDocs, their JUnit tests, README, building the jar, submitting to Brightspace
 
 Peculiar Ojediran: implemented the AI strategy. AI turn sequence diagram.

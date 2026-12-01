@@ -245,8 +245,11 @@ Contributions: Milestone 3
 
 Kosi Chukwuezi: Implemented AIPlayer, Move, PassStrategy, the player setup dialog, AI turns handling in GameModel and ScrabbleFrame, AIPlayerTest, GitHub Actions CI, UML class diagram.
 
-Iniodu Jackson: [fill in]
+Iniodu Jackson: Added the standard board layout with DL, TL, DW, and TW squares.
+Updated scoring so premiums apply only when a new tile lands on them.
+Displayed premium labels and colours in the GUI. JUnit tests.
+Created the premium-square sequence diagram in PDF and draw.io formats.
 
 Jordyn Bellamy: Blank tiles, the game ending and final scoring, the addTile rack check, their JUnit tests, README known issues and changes since Milestone 2
 
-Peculiar Ojediran: implemented the AI strategy.
+Peculiar Ojediran: implemented the AI strategy. AI turn sequence diagram.

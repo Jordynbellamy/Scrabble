@@ -4,61 +4,110 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
-import java.util.Scanner;
 import java.util.Set;
 
 /**
- * Coordinates a text-based Scrabble game for two to four players.
- *@author Ojediran Peculiar
+ * Model for a Scrabble game with two to four players. Holds the board, tile bag,
+ * players and turn order, enforces the rules, and notifies registered
+ * {@link ScrabbleView}s whenever the game state changes (Java Event Model).
  *
- * 
+ * @author Ojediran Peculiar
+ * @author Kosi Chukwuezi
+ * @author Jordyn Bellamy
  */
 public class GameModel {
     private static final int MIN_PLAYERS = 2;
     private static final int MAX_PLAYERS = 4;
     private static final int RACK_SIZE = 7;
+    private static final int SCORELESS_ROUNDS_TO_END = 2;
+    private static final String GAME_OVER = "The game is over.";
 
     private final Board board;
     private final TileBag tileBag;
     private final WordList wordList;
     private final Scorer scorer;
     private final List<Player> players;
-    private final Scanner input;
     private int currentPlayerIndex;
     private String lastError = "";
+    private int scorelessTurns = 0;
+    private boolean gameOver = false;
+    private final List<ScrabbleView> views = new ArrayList<>();
 
-    /** Creates a game and deals seven tiles to each player. */
+    /**
+     * Creates a game and deals seven tiles to each player.
+     *
+     * @param numPlayers number of players (2 through 4)
+     */
     public GameModel(int numPlayers) {
         this(numPlayers, new Board(Board.SIZE, Board.SIZE), new TileBag(),
-                new WordList(), new Scorer(), new Scanner(System.in));
+                new WordList(), new Scorer());
+    }
+
+    /**
+     * Creates a game with a mix of human and AI players. Humans take their
+     * turns first, followed by the AI players.
+     *
+     * @param humanPlayers number of human players (at least 1)
+     * @param aiPlayers    number of AI players (0 or more)
+     */
+    public GameModel(int humanPlayers, int aiPlayers) {
+        this(humanPlayers, aiPlayers, new PassStrategy(), //TODO
+                new Board(Board.SIZE, Board.SIZE), new TileBag(), new WordList(), new Scorer());
     }
 
     /**
      * Dependency-injection constructor to permit deterministic unit tests.
      * The supplied board should initially be empty.
+     * Every player is human
      *
      * @param numPlayers number of players (2 through 4)
      * @param board      game board
      * @param tileBag    tile bag
      * @param wordList   loaded dictionary
      * @param scorer     move scorer
-     * @param input      console input source
      */
     public GameModel(int numPlayers, Board board, TileBag tileBag,
-            WordList wordList, Scorer scorer, Scanner input) {
-        if (numPlayers < MIN_PLAYERS || numPlayers > MAX_PLAYERS) {
-            throw new IllegalArgumentException("Scrabble requires 2 to 4 players.");
+                     WordList wordList, Scorer scorer) {
+        this(numPlayers, 0, new PassStrategy(), board, tileBag, wordList, scorer);
+    }
+    /**
+     * Dependency-injection constructor for games with AI players, so tests can
+     * control the tiles, dictionary and AI strategy. Humans take their turns
+     * first, followed by the AI players.
+     *
+     * @param humanPlayers number of human players (at least 1)
+     * @param aiPlayers    number of AI players (0 or more)
+     * @param aiStrategy   strategy every AI player uses to pick moves
+     * @param board        game board
+     * @param tileBag      tile bag
+     * @param wordList     loaded dictionary
+     * @param scorer       move scorer
+     * @throws IllegalArgumentException if there is no human player or the
+     *         total is not between 2 and 4
+     */
+    public GameModel(int humanPlayers, int aiPlayers, AIStrategy aiStrategy, Board board,
+                     TileBag tileBag, WordList wordList, Scorer scorer) {
+        int total = humanPlayers + aiPlayers;
+        if (humanPlayers < 1 || total < MIN_PLAYERS || total > MAX_PLAYERS) {
+            throw new IllegalArgumentException(
+                    "Scrabble requires 2 to 4 players, including at least one human.");
         }
         this.board = Objects.requireNonNull(board, "board");
         this.tileBag = Objects.requireNonNull(tileBag, "tileBag");
         this.wordList = Objects.requireNonNull(wordList, "wordList");
         this.scorer = Objects.requireNonNull(scorer, "scorer");
-        this.input = Objects.requireNonNull(input, "input");
         this.players = new ArrayList<>();
-        for (int i = 0; i < numPlayers; i++) {
+
+        for (int i = 0; i < humanPlayers; i++) {
             Player player = new Player("Player " + (i + 1));
             player.refillRack(tileBag);
             players.add(player);
+        }
+
+        for (int i = 0; i < aiPlayers; i++) {
+            AIPlayer ai = new AIPlayer("AI " + (i + 1), aiStrategy);
+            ai.refillRack(tileBag);
+            players.add(ai);
         }
     }
 
@@ -80,6 +129,61 @@ public class GameModel {
     /** @return zero-based index of the current player */
     public int getCurrentPlayerIndex() {
         return currentPlayerIndex;
+    }
+
+    /** @return true once the game has ended */
+    public boolean isGameOver() {
+        return gameOver;
+    }
+
+    /**
+     * Returns the player or players with the highest score. There is more than
+     * one player in the list if the top score is tied.
+     *
+     * @return the players with the highest score
+     */
+    public List<Player> getWinners() {
+        List<Player> winners = new ArrayList<>();
+        int best = Integer.MIN_VALUE;
+        for (Player player : players) {
+            if (player.getScore() > best) {
+                best = player.getScore();
+                winners.clear();
+                winners.add(player);
+            } else if (player.getScore() == best) {
+                winners.add(player);
+            }
+        }
+        return winners;
+    }
+
+    /**
+     * Subscribes a view so it is notified of every change to the game.
+     *
+     * @param v the view to add
+     */
+    public void addScrabbleView(ScrabbleView v) {
+        views.add(v);
+    }
+
+    /**
+     * Unsubscribes a view so it no longer receives updates.
+     *
+     * @param v the view to remove
+     */
+    public void removeScrabbleView(ScrabbleView v) {
+        views.remove(v);
+    }
+
+    /**
+     * Sends a ScrabbleEvent to every subscribed view. The event's message is
+     * the last error, or an empty string if the last action succeeded.
+     */
+    private void notifyViews() {
+        ScrabbleEvent e = new ScrabbleEvent(this, lastError);
+        for (ScrabbleView v : views) {
+            v.handleScrabbleUpdate(e);
+        }
     }
 
     /** @return the explanation for the last rejected move, or an empty string */
@@ -117,7 +221,7 @@ public class GameModel {
      * Validates, scores, and commits a placement. Invalid moves do not remove
      * tiles, modify scores, or advance the turn.
      *
-     * @param word   full main word, including matching letters on the board
+     * @param word   full main word, including matching letters on the board. A lowercase letter means a blank tile is played as that letter
      * @param row    zero-based starting row
      * @param col    zero-based starting column
      * @param across true for left-to-right, false for top-to-bottom
@@ -125,10 +229,15 @@ public class GameModel {
      */
     public boolean playWord(String word, int row, int col, boolean across) {
         lastError = "";
+        if (gameOver) {
+            return reject(GAME_OVER);
+        }
         if (word == null || !word.trim().matches("[A-Za-z]{2,15}")) {
             return reject("A word must have 2 to 15 letters.");
         }
-        String upper = word.trim().toUpperCase(Locale.ROOT);
+        String typed = word.trim();
+        String upper = typed.toUpperCase(Locale.ROOT);
+
         if (row < 0 || col < 0 || row >= Board.SIZE || col >= Board.SIZE
                 || (across && col + upper.length() > Board.SIZE)
                 || (!across && row + upper.length() > Board.SIZE)) {
@@ -149,6 +258,7 @@ public class GameModel {
             int r = row + (across ? 0 : i);
             int c = col + (across ? i : 0);
             char letter = upper.charAt(i);
+            boolean useBlank = Character.isLowerCase(typed.charAt(i));
             coversCentre |= r == Board.SIZE / 2 && c == Board.SIZE / 2;
             Tile existing = board.getTile(r, c);
             if (existing != null) {
@@ -158,14 +268,24 @@ public class GameModel {
                 proposedTiles.add(existing); // Reuse rather than replacing this tile.
                 connected = true;
             } else {
-                Tile chosen = takeMatchingTile(unusedRack, letter);
-                if (chosen == null) {
-                    return reject("Your rack does not contain the required letters.");
+                Tile chosen;
+                if (useBlank) {
+                    chosen = takeBlankTile(unusedRack, letter);
+                    if (chosen == null) {
+                        return reject("You do not have a blank tile to use.");
+                    }
+                    neededLetters.append(Tile.BLANK); //The '?' tile leaves the rack
+                    after[r][c] = Character.toLowerCase(letter);
+                } else {
+                    chosen = takeMatchingTile(unusedRack, letter);
+                    if (chosen == null) {
+                        return reject("Your rack does not contain the required letters.");
+                    }
+                    neededLetters.append(letter);
+                    after[r][c] = letter;
                 }
                 proposedTiles.add(chosen);
-                neededLetters.append(letter);
                 newPositions.add(new int[] { r, c });
-                after[r][c] = letter;
                 if (neighboursOldTile(before, r, c)) {
                     connected = true;
                 }
@@ -212,7 +332,13 @@ public class GameModel {
         }
         getCurrentPlayer().addScore(points);
         getCurrentPlayer().refillRack(tileBag);
-        advanceTurn();
+        scorelessTurns = 0;
+        if (getCurrentPlayer().getRack().isEmpty()) {
+            endGame(getCurrentPlayer());
+        } else {
+            advanceTurn();
+        }
+        notifyViews();
         return true;
     }
 
@@ -220,13 +346,16 @@ public class GameModel {
      * Exchanges one or more owned tiles. At least seven tiles must remain in
      * the bag before an exchange, as required by standard Scrabble rules.
      *
-     * @param letters letters to exchange
+     * @param letters letters to exchange, using '?' for a blank tile
      * @return true if the tiles were exchanged and the turn advanced
      */
     public boolean exchangeTiles(String letters) {
         lastError = "";
-        if (letters == null || !letters.trim().matches("[A-Za-z]{1,7}")) {
-            return reject("Enter 1 to 7 letters to exchange.");
+        if (gameOver) {
+            return reject(GAME_OVER);
+        }
+        if (letters == null || !letters.trim().matches("[A-Za-z?]{1,7}")) {
+            return reject("Enter 1 to 7 letters to exchange (? for a blank).");
         }
         String upper = letters.trim().toUpperCase(Locale.ROOT);
         if (!getCurrentPlayer().hasLetters(upper)) {
@@ -241,73 +370,130 @@ public class GameModel {
         }
         getCurrentPlayer().refillRack(tileBag); // Draw BEFORE returning old tiles.
         tileBag.returnTiles(returned);
-        advanceTurn();
+        endScorelessTurn();
+        notifyViews();
         return true;
     }
 
-    /** Passes without placing or exchanging tiles. */
-    public void passTurn() {
+    /** Passes without placing or exchanging tiles.
+     * @return true if the turn was passed, false if the game is already over
+     * */
+    public boolean passTurn() {
         lastError = "";
-        advanceTurn();
+        if (gameOver) {
+            return reject(GAME_OVER);
+        }
+        endScorelessTurn();
+        notifyViews();
+        return true;
     }
 
-    /** Runs the console interface for Milestone 1 until the user chooses QUIT. */
-    public void play() {
-        System.out.println("SCRABBLE - Milestone 1 (no premium squares or blank tiles)");
-        System.out.println("PLAY <coordinate> <word>  e.g. PLAY 8H HELLO");
-        System.out.println("8H = across on row 8 from column H; H8 = down from H8");
-        System.out.println("EXCHANGE <letters>  |  PASS  |  QUIT");
-        while (true) {
-            printState();
-            System.out.print(getCurrentPlayer().getName() + "> ");
-            if (!input.hasNextLine()) {
-                break;
-            }
-            String line = input.nextLine().trim();
-            if (line.equalsIgnoreCase("QUIT")) {
-                break;
-            }
-            if (line.equalsIgnoreCase("PASS")) {
-                passTurn();
-                continue;
-            }
-            String[] parts = line.split("\\s+");
-            boolean accepted;
-            if (parts.length == 3 && parts[0].equalsIgnoreCase("PLAY")) {
-                accepted = playWord(parts[1], parts[2]);
-            } else if (parts.length == 2 && parts[0].equalsIgnoreCase("EXCHANGE")) {
-                accepted = exchangeTiles(parts[1]);
-            } else {
-                accepted = reject("Try PLAY 8H HELLO, EXCHANGE AE, PASS, or QUIT.");
-            }
-            if (!accepted) {
-                System.out.println("Move rejected: " + lastError);
-            }
-        }
-        System.out.println("Game ended. Final scores:");
-        for (Player player : players) {
-            System.out.println(player.getName() + ": " + player.getScore());
+    /**
+     * Ends a turn where no points were scored (a pass or an exchange). If every
+     * player has had two scoreless turns in a row, the game ends. Otherwise the
+     * next player goes.
+     */
+    private void endScorelessTurn() {
+        scorelessTurns++;
+        if (scorelessTurns >= SCORELESS_ROUNDS_TO_END * players.size()) {
+            endGame(null);
+        } else {
+            advanceTurn();
         }
     }
 
-    /** Prints the board, scores, and current player's rack. */
-    public void printState() {
-        System.out.println("\n" + board);
+    /**
+     * Ends the game and does the final scoring. Every player loses the points of
+     * the tiles left on their rack. If a player used all their tiles, they gain
+     * the total of everyone else's leftover tiles.
+     *
+     * @param wentOut the player who used all their tiles, or null if the game
+     *                ended because of scoreless turns
+     */
+    private void endGame(Player wentOut) {
+        int leftover = 0;
         for (Player player : players) {
-            System.out.println(player.getName() + ": " + player.getScore()
-                    + " points, rack: " + player.getRack());
+            int rackValue = 0;
+            for (Tile tile : player.getRack()) {
+                rackValue += tile.getPoints();
+            }
+            player.addScore(-rackValue);
+            leftover += rackValue;
         }
-        System.out.println("Next player: " + getCurrentPlayer().getName());
-        System.out.println("Rack: " + getCurrentPlayer().getRack());
-        System.out.println("Tiles in bag: " + tileBag.size());
+        if (wentOut != null) {
+            wentOut.addScore(leftover);
+        }
+        gameOver = true;
     }
 
     private void advanceTurn() {
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
     }
+    /** @return true if the player whose turn it is, is AI */
+    public boolean isCurrentPlayerAI() {
+        return getCurrentPlayer().isAI();
+    }
 
+    /**
+     * Runs the current AI player's whole turn: picks a move and applies it.
+     * Does nothing on a human's turn.
+     *
+     * @return true if an AI turn was taken, false if it's a human's turn
+     */
+    public boolean playAITurn() {
+        if (!isCurrentPlayerAI()) {
+            return false;
+        }
+        AIPlayer ai = (AIPlayer) getCurrentPlayer();
+        applyAIMove(ai.chooseMove(board));
+        return true;
+    }
+
+    /**
+     * Applies a move chosen by the current AI player. If the move is null or
+     * illegal, the AI swaps its whole rack instead, or passes if the bag has
+     * fewer than seven tiles.
+     *
+     * @param move the move to play, or null if the AI found none
+     */
+    public void applyAIMove(Move move) {
+        if (!isCurrentPlayerAI()) {
+            return;
+        }
+        if (move != null && playWord(move.getWord(), move.getRow(), move.getCol(), move.isAcross())) {
+            return; // the move was legal and has been played
+        }
+        boolean swapped = tileBag.size() >= RACK_SIZE
+                && exchangeTiles(rackAsString(getCurrentPlayer()));
+        if (!swapped) {
+            passTurn(); // bag too low, or the swap was rejected (e.g. a blank tile)
+        }
+    }
+
+    /**
+     * Builds a string of all the letters in a player's rack, e.g. "AEIRSTN".
+     *
+     * @param player the player whose rack to read
+     * @return the rack's letters as one string
+     */
+    private String rackAsString(Player player) {
+        StringBuilder letters = new StringBuilder();
+        for (Tile tile : player.getRack()) {
+            letters.append(tile.getLetter());
+        }
+        return letters.toString();
+    }
+
+    /**
+     * Records why a move was rejected and tells the views, so the GUI can
+     * show the message.
+     *
+     * @param message explanation shown to the player
+     * @return always false, so callers can write {@code return reject(...)}
+     */
     private boolean reject(String message) {
         lastError = message;
+        notifyViews();
         return false;
     }
 
@@ -317,11 +503,29 @@ public class GameModel {
             for (int col = 0; col < Board.SIZE; col++) {
                 Tile tile = board.getTile(row, col);
                 if (tile != null) {
-                    state[row][col] = Character.toUpperCase(tile.getLetter());
+                    char letter = Character.toUpperCase(tile.getLetter());
+                    //Blank tiles are stored lowercase so the Scorer gives them 0 points
+                    state[row][col] = tile.isBlank() ? Character.toLowerCase(letter) : letter;
                 }
             }
         }
         return state;
+    }
+
+    /**
+     * Takes a blank tile from the unused tiles and gives it a letter.
+     *
+     * @param unused the rack tiles not used yet in this move
+     * @param letter the letter the blank will stand for
+     * @return the blank showing the letter, or null if there is no blank left
+     */
+    private static Tile takeBlankTile(List<Tile> unused, char letter) {
+        for (int i = 0; i < unused.size(); i++) {
+            if (unused.get(i).isBlank()) {
+                return unused.remove(i).assignLetter(letter);
+            }
+        }
+        return null;
     }
 
     private static char[][] copyOf(char[][] board) {
@@ -401,24 +605,6 @@ public class GameModel {
             r += dr;
             c += dc;
         }
-        return word.toString();
-    }
-
-    /** Entry point for a console game. */
-    public static void main(String[] args) {
-        Scanner scanner = new Scanner(System.in);
-        System.out.print("Number of players (2-4): ");
-        if (!scanner.hasNextInt()) {
-            System.out.println("Enter a number between 2 and 4.");
-            return;
-        }
-        int count = scanner.nextInt();
-        scanner.nextLine(); // Consume the rest of the first input line.
-        try {
-            new GameModel(count, new Board(Board.SIZE, Board.SIZE), new TileBag(),
-                    new WordList(), new Scorer(), scanner).play();
-        } catch (IllegalArgumentException | IllegalStateException exception) {
-            System.out.println("Cannot start game: " + exception.getMessage());
-        }
+        return word.toString().toUpperCase(Locale.ROOT);
     }
 }

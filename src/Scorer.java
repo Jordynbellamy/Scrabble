@@ -1,6 +1,5 @@
 /**
- * Calculates English Scrabble scores for milestone 1. Every square has its
- * ordinary letter value; blank tiles and premium squares are not supported.
+ * Calculates English Scrabble scores with premium squares and zero-value blanks.
  * Player totals are stored by the game's Player class, not by this class.
  *
  * @author Iniodu Jackson
@@ -87,6 +86,20 @@ public class Scorer {
      *         more than seven new tiles, a broken line, or no formed word
      */
     public int calculateMoveScore(char[][] before, char[][] after) {
+        return calculateMoveScore(before, after, null);
+    }
+
+    /**
+     * Scores a candidate move using this board's premiums. Only newly occupied
+     * squares activate a premium. Letter bonuses precede word bonuses, and each
+     * affected word gets its own multipliers. The board is not modified.
+     * @param before board letters before the move
+     * @param after candidate letters after the move
+     * @param board premium layout; null means ordinary scoring
+     * @return total points including any seven-tile bonus
+     * @throws IllegalArgumentException if the snapshots describe an invalid move
+     */
+    public int calculateMoveScore(char[][] before, char[][] after, Board board) {
         char[][] oldBoard = normalizeBoard(before);
         char[][] newBoard = normalizeBoard(after);
         if (oldBoard.length != newBoard.length
@@ -144,9 +157,21 @@ public class Scorer {
             }
         }
 
-        int score = scoreLines(oldBoard, newBoard, true)
-                + scoreLines(oldBoard, newBoard, false);
-        if (score == 0) {
+        int score = scoreLines(oldBoard, newBoard, true, board)
+                + scoreLines(oldBoard, newBoard, false, board);
+        // A word consisting entirely of blanks is legal even though it scores zero.
+        boolean formedWord = false;
+        for (int r = 0; r < newBoard.length; r++) {
+            for (int c = 0; c < newBoard[r].length; c++) {
+                if (oldBoard[r][c] == '\0' && newBoard[r][c] != '\0') {
+                    formedWord |= (r > 0 && newBoard[r - 1][c] != '\0')
+                            || (r + 1 < newBoard.length && newBoard[r + 1][c] != '\0')
+                            || (c > 0 && newBoard[r][c - 1] != '\0')
+                            || (c + 1 < newBoard[r].length && newBoard[r][c + 1] != '\0');
+                }
+            }
+        }
+        if (!formedWord) {
             throw new IllegalArgumentException("A move must form a word of at least two letters.");
         }
         if (placed == RACK_SIZE) {
@@ -177,9 +202,10 @@ public class Scorer {
      * @param before the normalized original board
      * @param after the normalized candidate board
      * @param horizontal true to scan rows; false to scan columns
+     * @param board premium layout, or null for ordinary scoring
      * @return the score of the affected words in this direction
      */
-    private int scoreLines(char[][] before, char[][] after, boolean horizontal) {
+    private int scoreLines(char[][] before, char[][] after, boolean horizontal, Board board) {
         int lineCount = horizontal ? after.length : after[0].length;
         int lineLength = horizontal ? after[0].length : after.length;
         int total = 0;
@@ -188,6 +214,7 @@ public class Scorer {
             while (position < lineLength) {
                 int length = 0;
                 int wordScore = 0;
+                int wordMultiplier = 1;
                 boolean hasNewTile = false;
                 while (position < lineLength) {
                     int row = horizontal ? line : position;
@@ -197,12 +224,18 @@ public class Scorer {
                         break;
                     }
                     length++;
-                    wordScore += squareValue(letter);
+                    int value = squareValue(letter);
+                    if (board != null && before[row][column] == '\0') {
+                        PremiumSquare premium = board.getPremium(row, column);
+                        value *= premium.getLetterMultiplier();
+                        wordMultiplier *= premium.getWordMultiplier();
+                    }
+                    wordScore += value;
                     hasNewTile = hasNewTile || before[row][column] == '\0';
                     position++;
                 }
                 if (length > 1 && hasNewTile) {
-                    total += wordScore;
+                    total += wordScore * wordMultiplier;
                 }
                 position++; // Move past the empty cell or the end of the run.
             }

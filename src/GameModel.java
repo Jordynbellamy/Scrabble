@@ -314,7 +314,7 @@ public class GameModel {
 
         final int points;
         try {
-            points = scorer.calculateMoveScore(before, after);
+            points = scorer.calculateMoveScore(before, after, board);
         } catch (IllegalArgumentException error) {
             return reject(error.getMessage());
         }

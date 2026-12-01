@@ -5,7 +5,7 @@ import java.awt.*;
  * player's tiles, and the controls for each move
  *
  * @author Jordyn Bellamy
- * author Kosi Chukwuezi
+ * @author Kosi Chukwuezi
  */
 public class ScrabbleFrame extends JFrame implements ScrabbleView {
     private GameModel model;
@@ -150,6 +150,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
 
     /** Shows the final scores and the winner once the game has ended */
     private void showGameOver() {
+        rackLabel.setText("");
         String winners = "";
         for (Player winner : model.getWinners()) {
             if (!winners.isEmpty()) {

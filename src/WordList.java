@@ -144,4 +144,12 @@ public class WordList {
         }
         return trimmed.toUpperCase(Locale.ROOT);
     }
+    /**
+ * Returns all dictionary words for AI move generation.
+ *
+ * @return an unmodifiable set of dictionary words
+ */
+    public Set<String> getWords() {
+        return java.util.Collections.unmodifiableSet(words);
+    }
 }

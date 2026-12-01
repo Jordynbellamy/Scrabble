@@ -8,7 +8,7 @@ public class WordList {
  *
  * @return all valid dictionary words
  */
-    public Set<String> getWords() {
-        return java.util.Collections.unmodifiableSet(words);
-    }
+public Set<String> getWords() {
+    return java.util.Collections.unmodifiableSet(words);
+}
 }

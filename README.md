@@ -237,4 +237,4 @@ Iniodu Jackson: [fill in]
 
 Jordyn Bellamy: Blank tiles, the game ending and final scoring, the addTile rack check, their JUnit tests, README known issues and changes since Milestone 2
 
-Peculiar Ojediran: [fill in]
+Peculiar Ojediran: implemented the AI strategy.

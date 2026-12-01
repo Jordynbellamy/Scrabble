@@ -165,8 +165,7 @@ Jordyn Bellamy: ScrabbleFrame (the view), ScrabbleController (the controller), u
 
 Peculiar Ojediran: Updated the two sequence diagrams for Milestone 2.
 
----
-
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
 Milestone 3:
 
 Scrabble now has blank tiles, premium squares and AI players, and the game ends with final scoring. 2-4 players take turns, and any of them can be played by the computer.
@@ -184,7 +183,8 @@ How to play:
 - Pick the number of human and AI players (2-4 total) in the box that opens
 - Place words, exchange tiles and pass the same way as Milestone 2
 - To use a blank tile, type ? where it goes in the word (for example C?T) and pick its letter in the box that opens. Blanks show in lowercase on the board and are worth 0 points. To exchange a blank, type ?
-- [Person 1: what the premium squares look like]
+- - Premium squares are labelled and coloured on the board: DL light blue, TL dark blue, DW pink and TW red. Hover over a square to see what it is. The centre square is a double word, and a premium only counts for the turn a new tile is placed on it
+- AI players take their turns automatically. The status bar says when an AI is thinking, and the board updates once it plays
 
 The game ends when the bag is empty and a player uses all their tiles, or when every player has had two scoreless turns in a row. Each player loses the points left on their rack, and a player who used all their tiles gains everyone else's leftover points. The final scores and winner are then shown.
 
@@ -207,17 +207,29 @@ Changes since Milestone 2:
 - A lowercase letter in a word means a blank (CaT), like in real Scrabble notation. GameModel passes blanks to Scorer as lowercase letters, and Scorer scores them as 0, so Scorer still works on a char[][]
 - GameModel has scorelessTurns and gameOver, with isGameOver() and getWinners(). passTurn() now returns a boolean like the other moves
 - ScrabbleController has chooseBlankLetters and ScrabbleFrame has askBlankLetter for the letter picker. ScrabbleFrame shows the final scores when the game ends
-- [Person 1: premium square changes]
-- [Persons 3 and 4: AI changes]
+- [Person 1: - Added the PremiumSquare enum and Board.getPremium(). Scorer applies premiums to new tiles, and ScrabbleFrame colours the premium squares
+- [Persons 3 and 4:- Added AIPlayer, the AIStrategy interface, GreedyStrategy, PassStrategy and Move. GameModel takes human and AI player counts and runs AI turns, and ScrabbleFrame runs them on a background thread
+- Added PlayerSetupDialog to pick the number of human and AI players
 - The UML class diagram was updated with all of the above
+
+How the AI plays:
+
+On an AI player's turn, ScrabbleFrame starts a background thread so the window keeps working while the AI thinks. The AIPlayer gives its strategy the board and a copy of its rack. GreedyStrategy then goes through every word in the dictionary:
+
+- It skips words the rack can't spell, counting letters already on the board and using blanks for missing letters
+- For each word it tries every starting square, across and down. The word has to touch an existing tile, or cover the centre on the first move, and it can't have a tile right before or after it
+- Every new letter has to make a real word in the other direction too
+- Each placement that passes is scored with the same Scorer the game uses, so premiums, blanks and the bingo bonus all count. If the AI has a blank, it also tries putting the blank in different spots, since a blank on a premium square is worth less than a real tile there
+
+The AI keeps the highest-scoring placement. Ties are broken the same way every time, so the AI is predictable. Back on the main thread, GameModel plays the move through playWord, which runs the same checks as a human move, so the AI can only make legal moves. If no word fits, the AI exchanges its whole rack, or passes if fewer than 7 tiles are left in the bag. The turn then moves on, and if the next player is also an AI its turn starts automatically. Each AI move takes well under a second, so a game with 1 human and 3 AI players runs smoothly.
 
 New data structures:
 
-The tile bag is still an ArrayList<Tile>, now with 100 tiles. [Person 1: premium squares] [Persons 3 and 4: AI]
+The tile bag is still an ArrayList<Tile>, now with 100 tiles. The premium layout is a String[15] in Board, so getPremium() is a direct lookup. GreedyStrategy turns the rack into an int[26] of letter counts so it can quickly check which words the AI can spell.
 
 Testing:
 
-TileTest, TileBagTest, PlayerTest, ScorerTest and GameModelTest have new tests for blank tiles (creating, scoring and exchanging them), the 100-tile bag, the game ending and final scoring, and addTile on a full rack. [Person 1: premium square tests] [Person 3: AI tests]
+TileTest, TileBagTest, PlayerTest, ScorerTest and GameModelTest have new tests for blank tiles (creating, scoring and exchanging them), the 100-tile bag, the game ending and final scoring, and addTile on a full rack. PremiumScoringTest covers each premium type, stacked bonuses and blanks on premiums. GreedyStrategyTest checks the AI picks the best legal move. AIPlayerTest covers player setup, AI moves, and swapping or passing when the AI has no move.
 
 There are no GUI tests.
 

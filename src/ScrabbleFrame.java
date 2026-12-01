@@ -8,7 +8,8 @@ import java.awt.*;
  * @author Kosi Chukwuezi
  */
 public class ScrabbleFrame extends JFrame implements ScrabbleView {
-    private GameModel model;
+    private final ScrabbleController controller;
+    private ScrabbleEvent lastEvent;
     private final JButton[][] squares = new JButton[Board.SIZE][Board.SIZE];
     private final JLabel scoresLabel = new JLabel();
     private final JLabel rackLabel = new JLabel();
@@ -31,8 +32,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
      */
     public ScrabbleFrame(GameModel model) {
         super("Scrabble");
-        this.model = model;
-        ScrabbleController controller = new ScrabbleController(model, this);
+        controller = new ScrabbleController(model, this);
         //Board: a 16x16 grid so there is room for the column letters and row numbers
         JPanel boardPanel = new JPanel(new GridLayout(Board.SIZE + 1, Board.SIZE + 1));
         boardPanel.add(new JLabel(""));
@@ -88,19 +88,26 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         add(boardPanel, BorderLayout.CENTER);
         add(bottom, BorderLayout.SOUTH);
 
+        setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+
         model.addScrabbleView(this);
-        redraw();
+        model.refreshViews();
 
         setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
         pack();
         setVisible(true);
-        startAITurnIfNeeded();
     }
-    /** Shows the board, scores, and current player's tiles from the model */
-    public void redraw() {
+
+    /**
+     * Shows the board, scores, and current player's tiles from an event
+     *
+     * @param e the event with the current state of the game
+     */
+    private void redraw(ScrabbleEvent e) {
+        lastEvent = e;
         for (int row = 0; row < Board.SIZE; row++) {
             for (int col = 0; col < Board.SIZE; col++) {
-                Tile tile = model.getBoard().getTile(row, col);
+                Tile tile = e.getBoard().getTile(row, col);
                 if (tile != null && tile.isBlank()) {
                     squares[row][col].setText("" + Character.toLowerCase(tile.getLetter()));
                     squares[row][col].setToolTipText("Blank tile, worth 0 points");
@@ -110,7 +117,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
                     squares[row][col].setToolTipText(null);
                     squares[row][col].setBackground(Color.LIGHT_GRAY);
                 } else {
-                    PremiumSquare premium = model.getBoard().getPremium(row, col);
+                    PremiumSquare premium = e.getBoard().getPremium(row, col);
                     squares[row][col].setText(premium.getLabel());
                     squares[row][col].setToolTipText(premium == PremiumSquare.NORMAL
                             ? "Ordinary square" : premium.name() + " (new tiles only)");
@@ -127,32 +134,36 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         }
 
         String scores = "";
-        for (Player player : model.getPlayers()) {
+        for (Player player : e.getPlayers()) {
             scores += player.getName() + ": " + player.getScore() + "     ";
         }
         scoresLabel.setText(scores);
 
 
-        Player current = model.getCurrentPlayer();
+        Player current = e.getCurrentPlayer();
 
         if (current.isAI()) {
             rackLabel.setText(current.getName() + " is taking its turn"); //Don't show the AI's tiles
         } else {
-            rackLabel.setText(current.getName() + "'s tiles: " + current.getRack());
+            rackLabel.setText(formatRack(current));
             statusLabel.setText("Click a square to start your word on, or exchange or pass. Type ? for a blank");
         }
         wordField.setText("");
 
-        if (model.isGameOver()) {
-            showGameOver();
+        if (e.isGameOver()) {
+            showGameOver(e);
         }
     }
 
-    /** Shows the final scores and the winner once the game has ended */
-    private void showGameOver() {
+    /**
+     * Shows the final scores and the winner once the game has ended
+     *
+     * @param e the event with the final state of the game
+     */
+    private void showGameOver(ScrabbleEvent e) {
         rackLabel.setText("");
         String winners = "";
-        for (Player winner : model.getWinners()) {
+        for (Player winner : e.getWinners()) {
             if (!winners.isEmpty()) {
                 winners += " and ";
             }
@@ -163,7 +174,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         if (!gameOverShown) { //Only show the popup once
             gameOverShown = true;
             String finalScores = "";
-            for (Player player : model.getPlayers()) {
+            for (Player player : e.getPlayers()) {
                 finalScores += player.getName() + ": " + player.getScore() + "\n";
             }
             JOptionPane.showMessageDialog(this, "Final scores:\n" + finalScores + "\nWinner: " + winners,
@@ -193,7 +204,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
      * @param col the column of the square
      */
     public void selectSquare(int row, int col) {
-        redraw(); //Clears the last highlighted square
+        redraw(lastEvent); //Clears the last highlighted square
         squares[row][col].setBackground(Color.YELLOW);
         statusLabel.setText("Type your word, pick Across or Down, then click Play Word");
     }
@@ -220,37 +231,40 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
 
     /**
      * Called by the model after every move. An empty message means the move worked,
-     * so the window is redrawn. Otherwise the message says why the move was rejected
+     * so the window is redrawn, otherwise the message says why the move was rejected
      *
      * @param e the event from the model
      */
     @Override
     public void handleScrabbleUpdate(ScrabbleEvent e) {
         if (e.getMessage().isEmpty()) {
-            redraw();
-            startAITurnIfNeeded();
-        } else if (!model.isCurrentPlayerAI()) {
+            redraw(e);
+            startAITurnIfNeeded(e);
+        } else if (!e.getCurrentPlayer().isAI()) {
             statusLabel.setText("Move rejected: " + e.getMessage());
         }
     }
 
     /**
      * If it's an AI player's turn, picks its move on a background thread so the
-     * window doesn't freeze, then applies the move back on the Swing thread.
+     * window doesn't freeze, then has the controller play it on the Swing thread.
+     *
+     * @param e the event with the current state of the game
      */
-    private void startAITurnIfNeeded() {
-        if (aiTurnRunning || model.isGameOver() || !model.isCurrentPlayerAI()) {
+    private void startAITurnIfNeeded(ScrabbleEvent e) {
+        if (aiTurnRunning || e.isGameOver() || !e.getCurrentPlayer().isAI()) {
             return;
         }
         aiTurnRunning = true;
-        AIPlayer ai = (AIPlayer) model.getCurrentPlayer();
+        AIPlayer ai = (AIPlayer) e.getCurrentPlayer();
+        Board board = e.getBoard();
         statusLabel.setText(ai.getName() + " is thinking...");
 
         new SwingWorker<Move, Void>() {
             @Override
             protected Move doInBackground() throws Exception {
                 Thread.sleep(AI_DELAY_MS);
-                return ai.chooseMove(model.getBoard()); //Only reads the board
+                return ai.chooseMove(board); //Only reads the board
             }
 
             @Override
@@ -262,7 +276,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
                     move = null; //If the strategy crashes, the AI swaps or passes instead of freezing
                 }
                 aiTurnRunning = false; //Cleared before applying so the next AI can start
-                model.applyAIMove(move);
+                controller.playAIMove(move);
             }
         }.execute();
     }
@@ -277,5 +291,20 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         if (setup.isConfirmed()) {
             new ScrabbleFrame(new GameModel(setup.getHumanCount(), setup.getAiCount()));
         }
+    }
+
+    /**
+     * Shows a player's tiles as bold letters with their points written small,
+     * for example A1 E1 ?0, so each tile is easy to pick out
+     *
+     * @param player the player whose tiles to show
+     * @return the text for the rack label
+     */
+    private String formatRack(Player player) {
+        String text = "<html>" + player.getName() + "'s tiles:&nbsp;&nbsp;";
+        for (Tile tile : player.getRack()) {
+            text += "<b>" + tile.getLetter() + "</b><sub>" + tile.getPoints() + "</sub>&nbsp;&nbsp;&nbsp;";
+        }
+        return text + "</html>";
     }
 }

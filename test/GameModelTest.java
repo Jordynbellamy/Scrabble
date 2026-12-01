@@ -204,6 +204,51 @@ public class GameModelTest {
         assertEquals(1,view.events.size());
     }
 
+    /** The event carries the game state, so views don't need to ask the model */
+    @Test
+    public void eventCarriesGameState() throws IOException {
+        GameModel game = createGame();
+        RecordingView view = new RecordingView();
+        game.addScrabbleView(view);
+        assertTrue(game.playWord("8H", "HELLO"), game.getLastError());
+
+        ScrabbleEvent e = view.events.get(0);
+        assertSame(game.getBoard(), e.getBoard());
+        assertEquals('H', e.getBoard().getTile(7, 7).getLetter());
+        assertEquals(game.getPlayers(), e.getPlayers());
+        assertSame(game.getPlayers().get(1), e.getCurrentPlayer()); //Player 2's turn after the word
+        assertFalse(e.isGameOver());
+        assertEquals(game.getWinners(), e.getWinners());
+    }
+
+    /** refreshViews sends the current state without making a move */
+    @Test
+    public void refreshViewsSendsCurrentState() throws IOException {
+        GameModel game = createGame();
+        RecordingView view = new RecordingView();
+        game.addScrabbleView(view);
+        game.refreshViews();
+
+        assertEquals(1, view.events.size());
+        assertEquals("", view.events.get(0).getMessage());
+        assertSame(game.getCurrentPlayer(), view.events.get(0).getCurrentPlayer());
+        assertEquals(0, game.getCurrentPlayerIndex()); //No move was made
+    }
+
+    /** When the game ends, the event says so and names the winner */
+    @Test
+    public void eventShowsGameOver() throws IOException {
+        GameModel game = createGame();
+        RecordingView view = new RecordingView();
+        game.addScrabbleView(view);
+        for (int i = 0; i < 4; i++) {
+            game.passTurn();
+        }
+        ScrabbleEvent last = view.events.get(view.events.size() - 1);
+        assertTrue(last.isGameOver());
+        assertEquals(game.getWinners(), last.getWinners());
+    }
+
     @Test
     public void removedViewsIsNotNotified() throws IOException{
         GameModel game = createGame();

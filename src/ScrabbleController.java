@@ -83,4 +83,14 @@ public class ScrabbleController implements ActionListener {
         }
         return word.toString();
     }
+
+    /**
+     * Plays the move an AI player picked. The frame calls this once the AI has
+     * finished choosing, so the view never changes the model itself
+     *
+     * @param move the AI's move, or null if it found none
+     */
+    public void playAIMove(Move move) {
+        model.applyAIMove(move);
+    }
 }

@@ -177,13 +177,24 @@ public class GameModel {
 
     /**
      * Sends a ScrabbleEvent to every subscribed view. The event's message is
-     * the last error, or an empty string if the last action succeeded.
+     * the last error, or an empty string if the last action succeeded, and it
+     * carries the current state of the game for the views to show.
      */
     private void notifyViews() {
-        ScrabbleEvent e = new ScrabbleEvent(this, lastError);
+        ScrabbleEvent e = new ScrabbleEvent(this, lastError, board, players,
+                getCurrentPlayer(), gameOver, getWinners());
         for (ScrabbleView v : views) {
             v.handleScrabbleUpdate(e);
         }
+    }
+
+    /**
+     * Sends the current state of the game to every view without making a move,
+     * so a new window can draw the game for the first time.
+     */
+    public void refreshViews() {
+        lastError = "";
+        notifyViews();
     }
 
     /** @return the explanation for the last rejected move, or an empty string */
@@ -426,9 +437,13 @@ public class GameModel {
         gameOver = true;
     }
 
+    /**
+     * Moves the turn to the next player, going back to the first player after the last.
+     */
     private void advanceTurn() {
         currentPlayerIndex = (currentPlayerIndex + 1) % players.size();
     }
+
     /** @return true if the player whose turn it is, is AI */
     public boolean isCurrentPlayerAI() {
         return getCurrentPlayer().isAI();
@@ -497,6 +512,12 @@ public class GameModel {
         return false;
     }
 
+    /**
+     * Makes a copy of the board as letters for checking and scoring a move.
+     * Empty squares are '\0' and blank tiles are lowercase.
+     *
+     * @return the board letters
+     */
     private char[][] snapshot() {
         char[][] state = new char[Board.SIZE][Board.SIZE];
         for (int row = 0; row < Board.SIZE; row++) {
@@ -528,6 +549,12 @@ public class GameModel {
         return null;
     }
 
+    /**
+     * Makes a separate copy of a board, so changing the copy doesn't change the original.
+     *
+     * @param board the board to copy
+     * @return the copy
+     */
     private static char[][] copyOf(char[][] board) {
         char[][] copy = new char[board.length][];
         for (int i = 0; i < board.length; i++) {
@@ -535,7 +562,13 @@ public class GameModel {
         }
         return copy;
     }
-
+    /**
+     * Checks if two boards have the same letters on every square.
+     *
+     * @param a the first board
+     * @param b the second board
+     * @return true if the boards match
+     */
     private static boolean same(char[][] a, char[][] b) {
         for (int r = 0; r < a.length; r++) {
             for (int c = 0; c < a[r].length; c++) {
@@ -546,7 +579,12 @@ public class GameModel {
         }
         return true;
     }
-
+    /**
+     * Checks if a board has no tiles on it.
+     *
+     * @param board the board letters
+     * @return true if every square is empty
+     */
     private static boolean isEmpty(char[][] board) {
         for (char[] row : board) {
             for (char letter : row) {
@@ -558,6 +596,14 @@ public class GameModel {
         return true;
     }
 
+    /**
+     * Checks if a square is next to a tile that was already on the board.
+     *
+     * @param before the board before this move
+     * @param row    the row of the square
+     * @param col    the column of the square
+     * @return true if a tile is directly above, below, left or right of the square
+     */
     private static boolean neighboursOldTile(char[][] before, int row, int col) {
         return (row > 0 && before[row - 1][col] != '\0')
                 || (row + 1 < Board.SIZE && before[row + 1][col] != '\0')
@@ -565,6 +611,13 @@ public class GameModel {
                 || (col + 1 < Board.SIZE && before[row][col + 1] != '\0');
     }
 
+    /**
+     * Takes a normal tile with the given letter from the unused tiles.
+     *
+     * @param unused the rack tiles not used yet in this move
+     * @param letter the letter needed
+     * @return the tile, or null if there is no tile with that letter
+     */
     private static Tile takeMatchingTile(List<Tile> unused, char letter) {
         for (int i = 0; i < unused.size(); i++) {
             if (Character.toUpperCase(unused.get(i).getLetter()) == letter) {
@@ -590,6 +643,15 @@ public class GameModel {
         return words;
     }
 
+    /**
+     * Reads the whole word that passes through a square, in one direction.
+     *
+     * @param board  the board letters
+     * @param row    a row the word passes through
+     * @param col    a column the word passes through
+     * @param across true to read across, false to read down
+     * @return the word in uppercase
+     */
     private static String readWord(char[][] board, int row, int col, boolean across) {
         int dr = across ? 0 : 1;
         int dc = across ? 1 : 0;

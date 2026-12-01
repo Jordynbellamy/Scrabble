@@ -51,8 +51,13 @@ public class GameModel {
      * @param aiPlayers    number of AI players (0 or more)
      */
     public GameModel(int humanPlayers, int aiPlayers) {
-        this(humanPlayers, aiPlayers, new GreedyStrategy(),
-                new Board(Board.SIZE, Board.SIZE), new TileBag(), new WordList(), new Scorer());
+        this(humanPlayers, aiPlayers, new WordList(), new Scorer());
+    }
+
+    /** Shares one dictionary and scorer between the game and the AI strategy. */
+    private GameModel(int humanPlayers, int aiPlayers, WordList wordList, Scorer scorer) {
+        this(humanPlayers, aiPlayers, new GreedyStrategy(wordList, scorer),
+                new Board(Board.SIZE, Board.SIZE), new TileBag(), wordList, scorer);
     }
 
     /**

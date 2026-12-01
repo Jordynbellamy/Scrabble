@@ -64,12 +64,6 @@ public class AIPlayerTest {
     }
 
     @Test
-    public void humanIsNotAIAndAIPlayerIs() {
-        assertFalse(new Player("Lucy").isAI());
-        assertTrue(new AIPlayer("AI 1", new PassStrategy()).isAI());
-    }
-
-    @Test
     public void aiPlaysLegalMove() throws IOException {
         AIStrategy playCat = (board, rack) -> new Move("CAT", 7, 7, true);
         GameModel game = createGame(1, 1, playCat);
@@ -79,5 +73,59 @@ public class AIPlayerTest {
         assertEquals('C', game.getBoard().getTile(7, 7).getLetter());
         assertTrue(game.getPlayers().get(1).getScore() > 0);
         assertEquals(0, game.getCurrentPlayerIndex()); // back to the human
+    }
+    @Test
+    public void gameCreatesHumansFirstThenAIs() throws IOException {
+        GameModel game = createGame(1, 3, new PassStrategy());
+        List<Player> players = game.getPlayers();
+        assertEquals(4, players.size());
+        assertFalse(players.get(0).isAI());
+        for (int i = 1; i < 4; i++) {
+            assertTrue(players.get(i).isAI());
+            assertEquals(7, players.get(i).getRack().size());
+        }
+    }
+
+    @Test
+    public void playAITurnDoesNothingOnHumanTurn() throws IOException {
+        GameModel game = createGame(1, 1, new PassStrategy());
+        assertFalse(game.playAITurn());
+        assertEquals(0, game.getCurrentPlayerIndex());
+    }
+
+    @Test
+    public void aiSwapsWhenStrategyReturnsNull() throws IOException {
+        GameModel game = createGame(1, 1, new PassStrategy());
+        game.passTurn(); // human passes, so it's the AI's turn
+        assertTrue(game.playAITurn());
+
+        assertTrue(game.getBoard().isEmpty());
+        assertEquals(0, game.getPlayers().get(1).getScore());
+        assertEquals(7, game.getPlayers().get(1).getRack().size()); // swapped, still a full rack
+        assertEquals(0, game.getCurrentPlayerIndex());
+    }
+
+    @Test
+    public void aiFallsBackOnIllegalMove() throws IOException {
+        AIStrategy badMove = (board, rack) -> new Move("ZZZ", 7, 7, true);
+        GameModel game = createGame(1, 1, badMove);
+        game.passTurn();
+        assertTrue(game.playAITurn());
+
+        assertTrue(game.getBoard().isEmpty());
+        assertEquals(0, game.getPlayers().get(1).getScore());
+        assertEquals(0, game.getCurrentPlayerIndex()); // turn still moved on
+    }
+
+    @Test
+    public void fullRoundWithOneHumanAndThreeAIs() throws IOException {
+        GameModel game = createGame(1, 3, new PassStrategy());
+        game.passTurn();
+        for (int i = 1; i <= 3; i++) {
+            assertEquals(i, game.getCurrentPlayerIndex());
+            assertTrue(game.playAITurn());
+        }
+        assertEquals(0, game.getCurrentPlayerIndex()); // back to the human
+        assertFalse(game.isCurrentPlayerAI());
     }
 }

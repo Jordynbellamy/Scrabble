@@ -231,7 +231,7 @@ Known issues:
 
 Contributions: Milestone 3
 
-Kosi Chukwuezi: [fill in]
+Kosi Chukwuezi: Implemented AIPlayer, Move, PassStrategy, the player setup dialog, AI turns handling in GameModel and ScrabbleFrame, AIPlayerTest, GitHub Actions CI, UML class diagram.
 
 Iniodu Jackson: [fill in]
 

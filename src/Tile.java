@@ -81,6 +81,10 @@ public class Tile {
         return points;
     }
 
+    /**
+     * Overriding the toString method
+     * @return The string representation of letters and points
+     */
     @Override
     public String toString(){
         return letter + "(" + points + ")";

@@ -23,8 +23,9 @@ public class Board {
     };
 
     /**
-     * Returns the standard premium at a square. Nonstandard board sizes use
-     * ordinary squares until a custom layout is supplied in a later milestone.
+     * Returns the premium at a square. Uses the custom layout if one was
+     * given, otherwise the standard layout. Nonstandard board sizes use
+     * ordinary squares.
      * @param row zero-based row
      * @param col zero-based column
      * @return the square's permanent premium type
@@ -34,6 +35,7 @@ public class Board {
         if (!isOnBoard(row, col)) {
             throw new IllegalArgumentException("Square is outside the board.");
         }
+        if (layout != null) return layout.getPremium(row, col);
         if (rows != SIZE || columns != SIZE) return PremiumSquare.NORMAL;
         switch (PREMIUM_LAYOUT[row].charAt(col)) {
             case 'd': return PremiumSquare.DL;
@@ -49,9 +51,23 @@ public class Board {
     private int columns;
 
     private Tile[][] grid;
+
     // Premium squares from a board file, or null to use the standard layout
     private final BoardLayout layout;
 
+    /**
+     * The default constructor for the Scrabble board, creates an empty 15 x 15 board
+     */
+    public Board() {
+        this(SIZE, SIZE);
+    }
+
+    /**
+     * The constructor for the Scrabble board, creates an empty board with a given number of rows and columns
+     *
+     * @param rows number of rows on the board
+     * @param columns number of columns on the board
+     */
     public Board(int rows, int columns) {
         this(rows, columns, null);
     }
@@ -66,9 +82,7 @@ public class Board {
     }
 
     /**
-     *   Returns the premium at a square. Uses the custom layout if one was
-     *  given, otherwise the standard layout. Nonstandard board sizes use
-     * ordinary squares.
+     * Shared constructor that sets every field.
      *
      * @param rows number of rows on the board
      * @param columns number of columns on the board

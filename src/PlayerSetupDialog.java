@@ -36,8 +36,7 @@ public class PlayerSetupDialog extends JDialog {
         errorLabel.setForeground(Color.RED);
         boardBox = new JComboBox<>(loadBoards());
 
-        JPanel fields = new JPanel(new GridLayout(2, 2, 8, 8));
-        fields.add(new JLabel("Human players:"));
+        JPanel fields = new JPanel(new GridLayout(3, 2, 8, 8));        fields.add(new JLabel("Human players:"));
         fields.add(humanSpinner);
         fields.add(new JLabel("AI players:"));
         fields.add(aiSpinner);

@@ -2,9 +2,10 @@
 import java.util.List;
 
 /**
- * Placeholder strategy that always passes. Used until the real AI
- * strategy is merged, so AI turns can be tested end to end.
+ * Placeholder strategy that always passes,used  so AI turns can be tested end to end.
+ *  @author Kosi Chukwuezi
  */
+
 public class PassStrategy implements AIStrategy {
 
     /**

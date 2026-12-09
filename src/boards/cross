@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Premium square layout for the "Cross" board.
+  Each row is 15 characters, top row first:
+    .  normal square
+    d  double letter      t  triple letter
+    D  double word        T  triple word
+  The centre square (row 8, column H) must be D so the first word scores double.
+-->
+<board name="Cross">
+    <row>T......T......T</row>
+    <row>.t.....D.....t.</row>
+    <row>..D....t....D..</row>
+    <row>......dDd......</row>
+    <row>.......d.......</row>
+    <row>.....D.D.D.....</row>
+    <row>...d.......d...</row>
+    <row>TDtDdD.D.DdDtDT</row>
+    <row>...d.......d...</row>
+    <row>.....D.D.D.....</row>
+    <row>.......d.......</row>
+    <row>......dDd......</row>
+    <row>..D....t....D..</row>
+    <row>.t.....D.....t.</row>
+    <row>T......T......T</row>
+</board>

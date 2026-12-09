@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  Premium square layout for the "Diamond" board.
+  Each row is 15 characters, top row first:
+    .  normal square
+    d  double letter      t  triple letter
+    D  double word        T  triple word
+  The centre square (row 8, column H) must be D so the first word scores double.
+-->
+<board name="Diamond">
+    <row>T......d......T</row>
+    <row>......d.d......</row>
+    <row>.....d.T.d.....</row>
+    <row>....d..t..d....</row>
+    <row>...d..t.t..d...</row>
+    <row>..d..t.D.t..d..</row>
+    <row>.d..t.D.D.t..d.</row>
+    <row>d.Tt.D.D.D.tT.d</row>
+    <row>.d..t.D.D.t..d.</row>
+    <row>..d..t.D.t..d..</row>
+    <row>...d..t.t..d...</row>
+    <row>....d..t..d....</row>
+    <row>.....d.T.d.....</row>
+    <row>......d.d......</row>
+    <row>T......d......T</row>
+</board>

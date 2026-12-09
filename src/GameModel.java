@@ -42,22 +42,27 @@ public class GameModel {
         this(numPlayers, new Board(Board.SIZE, Board.SIZE), new TileBag(),
                 new WordList(), new Scorer());
     }
+    public GameModel(int humanPlayers, int aiPlayers) {
+        this(humanPlayers, aiPlayers, (BoardLayout) null);
+    }
 
     /**
-     * Creates a game with a mix of human and AI players. Humans take their
-     * turns first, followed by the AI players.
+     * Creates a game with a mix of human and AI players on a chosen board.
+     * Humans take their turns first, followed by the AI players.
      *
      * @param humanPlayers number of human players (at least 1)
      * @param aiPlayers    number of AI players (0 or more)
+     * @param layout       premium square layout
+     *                     null for the standard board
      */
-    public GameModel(int humanPlayers, int aiPlayers) {
-        this(humanPlayers, aiPlayers, new WordList(), new Scorer());
+    public GameModel(int humanPlayers, int aiPlayers, BoardLayout layout) {
+        this(humanPlayers, aiPlayers, new WordList(), new Scorer(), new Board(layout));
     }
 
     /** Shares one dictionary and scorer between the game and the AI strategy. */
-    private GameModel(int humanPlayers, int aiPlayers, WordList wordList, Scorer scorer) {
+    private GameModel(int humanPlayers, int aiPlayers, WordList wordList, Scorer scorer, Board board) {
         this(humanPlayers, aiPlayers, new GreedyStrategy(wordList, scorer),
-                new Board(Board.SIZE, Board.SIZE), new TileBag(), wordList, scorer);
+                board, new TileBag(), wordList, scorer);
     }
 
     /**

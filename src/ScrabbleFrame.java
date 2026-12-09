@@ -31,7 +31,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
      * @param model the game to show
      */
     public ScrabbleFrame(GameModel model) {
-        super("Scrabble");
+        super("Scrabble - " + model.getBoard().getLayoutName() + " board");
         controller = new ScrabbleController(model, this);
         //Board: a 16x16 grid so there is room for the column letters and row numbers
         JPanel boardPanel = new JPanel(new GridLayout(Board.SIZE + 1, Board.SIZE + 1));
@@ -289,7 +289,8 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         PlayerSetupDialog setup = new PlayerSetupDialog(null);
         setup.setVisible(true); // waits here until the dialog closes
         if (setup.isConfirmed()) {
-            new ScrabbleFrame(new GameModel(setup.getHumanCount(), setup.getAiCount()));
+            new ScrabbleFrame(new GameModel(setup.getHumanCount(), setup.getAiCount(),
+                    setup.getSelectedLayout()));
         }
     }
 

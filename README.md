@@ -255,3 +255,108 @@ Created the premium-square sequence diagram in PDF and draw.io formats.
 Jordyn Bellamy: Blank tiles, the game ending and final scoring, the addTile rack check, the Java Event Model update (ScrabbleEvent carries the game state), the clearer rack display, GameModel JavaDocs, their JUnit tests, README, building the jar, submitting to Brightspace
 
 Peculiar Ojediran: implemented the AI strategy. AI turn sequence diagram.
+
+-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------
+Milestone 4:
+
+Scrabble now has custom boards, undo and redo, and saving and loading games. Players can pick one of three board layouts at the start, undo and redo any number of turns, and save a game to a file and load it again later.
+
+Running it:
+
+wordlist.txt and the board files are included inside the jar. Run it with Java 25:
+
+java -jar Scrabble.jar
+
+To run it from IntelliJ, run ScrabbleFrame. See the User's Manual (PDF) for full instructions with screenshots.
+
+How to play (new in Milestone 4):
+
+- Pick the number of human and AI players and a board (Standard, Diamond or Cross) in the box that opens. The window title shows which board you're playing on
+- Click Undo to take back the last turn, and Redo to play it again. You can undo and redo as many turns as you like. Making a new move after undoing clears the redo history
+- If you undo back to an AI player's turn, the AI waits instead of playing straight away. Click Resume AI to let it play, or keep undoing
+- To save, choose Game > Save Game... (Ctrl+S) and pick a file name. Saves end in .scrabble, and you're asked before an existing save is replaced
+- To load, choose Game > Load Game... (Ctrl+O) and pick a save file. If the file can't be loaded, a message says why and your current game keeps going unchanged. You can't load while an AI is choosing its move
+
+What's included:
+
+- Scrabble.jar - source code, compiled classes, JUnit tests, wordlist.txt and the board files
+- src/ - the game code
+- src/boards/ - the three board files (standard.xml, diamond.xml, cross.xml)
+- test/ - JUnit 5 tests
+- wordlist.txt - the word list
+- User's Manual (PDF)
+- UML class diagram, updated for Milestone 4
+- 2 sequence diagrams: undoing a move, and loading a saved game
+
+Current state:
+
+Milestone 4 is complete, and every feature from Milestones 1 to 4 works. The game can be played on the standard board or one of two custom boards loaded from XML. Every turn (placing a word, exchanging, passing, and AI moves) can be undone and redone, including the bag order, every rack and score, whose turn it is and the game-over state. A game can be saved at any point and loaded later, including its board layout and its undo and redo history. Missing, damaged or wrong-type files are handled with a message instead of a crash.
+
+Custom boards:
+
+Each board is an XML file in src/boards/ with a name and 15 rows of 15 characters, one per square: . normal, d double letter, t triple letter, D double word, T triple word. The centre square should be D so the first word scores double. BoardLoader reads the files from the classpath, so they work both in IntelliJ and inside the jar. A missing or broken board file is skipped and a message is shown in the setup box, so the game still starts with the boards that did load.
+
+Changes since Milestone 3:
+
+Custom boards
+- Added BoardLayout, which holds a board's name and its premium squares. Board now has a layout field, and getPremium() reads from it. Before, the only layout was a fixed String[] inside Board, so there was no way to use a different board. Board still falls back to that built-in layout when no layout is given (for example in the older tests)
+- Added BoardLoader, which reads a board file and builds a BoardLayout, and BoardFormatException for files that are missing or broken. PremiumSquare.fromSymbol() turns a character from the file into a premium square
+- PlayerSetupDialog has a board drop-down, and GameModel has a constructor that takes the chosen BoardLayout
+
+Undo and redo
+- Added GameState, a memento of everything that changes during a turn: the board's tiles, every rack and score, the bag, whose turn it is, the scoreless turn count and the game-over flag. Using a memento means undo doesn't have to know how to reverse each kind of move. It just puts back the state from before the move
+- GameModel has an undo stack and a redo stack, and undo(), redo(), canUndo() and canRedo(). Before every successful move it pushes a GameState onto the undo stack and clears the redo stack. Rejected moves don't change the history
+- Board, TileBag and Player have package-private methods to copy and restore their contents, so GameState can save and restore them without making their fields public
+- ScrabbleEvent also carries whether undo and redo are available, so the frame can turn the buttons on and off, and whether the update came from undo or redo, so the frame can pause an AI turn instead of playing it straight away
+- ScrabbleFrame has Undo, Redo and Resume AI buttons, and ScrabbleController handles them
+
+Save and load
+- GameModel, Board, BoardLayout, Tile, Player, TileBag, WordList, Scorer and GameState implement Serializable, and AIStrategy extends Serializable (so AIPlayer, GreedyStrategy and PassStrategy can be saved too). This lets the whole game be written to a file with one writeObject call
+- GameModel's list of views is now transient and no longer final. Views are Swing windows, which shouldn't be saved. A private readObject method gives a loaded game a new empty list and checks that the saved fields make sense
+- Added GameModel.saveGame(File) and the static GameModel.loadGame(File). Loading returns a new GameModel, so if it fails nothing has changed and the current game is untouched. Every kind of failure becomes an IOException with a message for the player (file missing, not a save file, damaged, or saved by a different version)
+- Saving writes to a temporary file first and then moves it into place, so a save that fails part way can't break an older save with the same name
+- ScrabbleFrame has a Game menu with Save Game and Load Game, using a JFileChooser. ScrabbleController's model is no longer final, because after loading it removes the window from the old game, adds it to the loaded one and redraws
+
+- The UML class diagram was updated with all of the above
+
+New data structures:
+
+Undo and redo stacks - GameModel keeps two ArrayDeque<GameState>, used as stacks. Undo always goes back to the most recent turn, so last in, first out is exactly what's needed, and push and pop are quick. ArrayDeque is used instead of the older Stack class, as the Java docs recommend.
+
+GameState - copies the board as a Tile[15][15], each rack as a List<Tile>, the scores as an int[] and the bag as a List<Tile>. The arrays and lists are copied so later turns can't change an earlier snapshot. The Tile objects themselves are shared, since a Tile never changes after it's made.
+
+Board layout - BoardLayout stores the premiums as a PremiumSquare[15][15], so getPremium() is still a direct lookup by row and column. The built-in String[] from Milestone 3 is only used when no layout is given.
+
+Save file - the whole GameModel is written with Java serialization to a .scrabble file. The undo and redo stacks are saved with it, so you can still undo after loading. The dictionary is saved too (about 100 KB per save), so the move checker and the AI keep using the same word list after loading.
+
+The tile bag, player rack, board grid and word list are the same as in Milestone 3.
+
+Testing:
+
+BoardLoaderTest - every board file loads, the custom boards differ from the standard one, a game uses the board it was given, and missing or broken files are rejected.
+
+UndoRedoTest - undoing and redoing words, exchanges and passes restores the board, racks, scores, bag order and current player; several undos and redos in a row; a new move clears redo; undoing with no history changes nothing; rejected moves don't touch the history; undoing the end of the game restores the final scores; AI turns are recorded; snapshots don't share lists with the live game.
+
+SaveLoadTest - saving then loading gives the same board, scores, racks, turn and bag order; the loaded game is separate from the original; blank tiles keep their letter; views aren't saved; a finished game stays finished; AI players still work after loading; missing files, text files, files holding something else and cut-off files are rejected; a failed load leaves the current game unchanged.
+
+The tests from Milestones 1 to 3 are unchanged and still run. There are no GUI tests.
+
+Failing tests: none, all tests pass.
+
+Known issues:
+
+- The word list still includes some names and abbreviations that aren't allowed in real Scrabble
+- The game ends after two scoreless rounds instead of the official six scoreless turns
+- After loading a game played on a different board, the window title still shows the old board's name until the game is restarted. The board itself is correct
+- If an AI turn was paused by Undo and you then load a game where it's an AI's turn, that AI also waits for Resume AI instead of starting by itself
+- A save made by an older version of the game can't be loaded after the saved classes change. The game shows a message saying the file is from a different version
+
+Contributions: Milestone 4
+
+Kosi Chukwuezi: Custom boards (BoardLayout, BoardLoader, BoardFormatException, the three XML board files, choosing a board in the setup box), BoardLoaderTest, UML class diagram
+
+Iniodu Jackson: User's Manual, README, final JavaDoc pass, running all tests, building the jar
+
+Jordyn Bellamy: Saving and loading games (serialization, the Game menu with JFileChooser, error handling for bad files), SaveLoadTest, the loading a saved game sequence diagram, submitting to Brightspace
+
+Peculiar Ojediran: Undo and redo (GameState memento, the undo and redo stacks, the Undo, Redo and Resume AI buttons), UndoRedoTest, the undoing a move sequence diagram

@@ -31,6 +31,28 @@ public class ScrabbleController implements ActionListener {
     public void actionPerformed(ActionEvent e) {
         String[] command = e.getActionCommand().split(" "); //"SQUARE 7 7" becomes ["SQUARE", "7", "7"]
 
+        // History operations may also restore an AI turn or an ended game.
+        if (command[0].equals("UNDO") || command[0].equals("REDO")) {
+            if (frame.isAITurnRunning()) {
+                frame.setStatus("Wait for the AI to finish before changing history.");
+                return;
+            }
+            boolean changed = command[0].equals("UNDO") ? model.undo() : model.redo();
+            if (changed) {
+                selectedRow = -1;
+                selectedCol = -1;
+            } else {
+                frame.setStatus("Nothing to " + command[0].toLowerCase(java.util.Locale.ROOT) + ".");
+            }
+            return;
+        }
+        if (command[0].equals("RESUME_AI")) {
+            frame.resumeAI();
+            return;
+        }
+        // A human must not mutate the board while a worker is reading it.
+        if (!frame.isHumanInputAllowed()) return;
+
         if (command[0].equals("SQUARE")) {
             selectedRow = Integer.parseInt(command[1]);
             selectedCol = Integer.parseInt(command[2]);

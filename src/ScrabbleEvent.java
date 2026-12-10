@@ -17,6 +17,9 @@ public class ScrabbleEvent extends EventObject {
     private final Player currentPlayer;
     private final boolean gameOver;
     private final List<Player> winners;
+    private final boolean undoAvailable;
+    private final boolean redoAvailable;
+    private final boolean historyNavigation;
 
     /**
      * Creates an event for a change in the game.
@@ -30,7 +33,18 @@ public class ScrabbleEvent extends EventObject {
      */
     public ScrabbleEvent(GameModel model, String message, Board board, List<Player> players,
                          Player currentPlayer, boolean gameOver, List<Player> winners) {
+        this(model, message, board, players, currentPlayer, gameOver, winners,
+                model.canUndo(), model.canRedo(), false);
+    }
+
+    /** Creates a state event with history availability and navigation status. */
+    public ScrabbleEvent(GameModel model, String message, Board board, List<Player> players,
+                         Player currentPlayer, boolean gameOver, List<Player> winners,
+                         boolean undoAvailable, boolean redoAvailable, boolean historyNavigation) {
         super(model);
+        this.undoAvailable = undoAvailable;
+        this.redoAvailable = redoAvailable;
+        this.historyNavigation = historyNavigation;
         this.message = message;
         this.board = board;
         this.players = List.copyOf(players);
@@ -71,4 +85,13 @@ public class ScrabbleEvent extends EventObject {
     public List<Player> getWinners() {
         return winners;
     }
+
+    /** @return whether the model has an action available to undo */
+    public boolean canUndo() { return undoAvailable; }
+
+    /** @return whether the model has an action available to redo */
+    public boolean canRedo() { return redoAvailable; }
+
+    /** @return true if this update was caused by undo or redo */
+    public boolean isHistoryNavigation() { return historyNavigation; }
 }

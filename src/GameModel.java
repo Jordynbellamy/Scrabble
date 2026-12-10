@@ -1,3 +1,7 @@
+import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -9,13 +13,13 @@ import java.util.Set;
 /**
  * Model for a Scrabble game with two to four players. Holds the board, tile bag,
  * players and turn order, enforces the rules, and notifies registered
- * {@link ScrabbleView}s whenever the game state changes (Java Event Model).
- *
+ * The whole game can be saved to a file and loaded again.
  * @author Ojediran Peculiar
  * @author Kosi Chukwuezi
  * @author Jordyn Bellamy
  */
-public class GameModel {
+public class GameModel implements Serializable {
+    private static final long serialVersionUID = 1L;
     private static final int MIN_PLAYERS = 2;
     private static final int MAX_PLAYERS = 4;
     private static final int RACK_SIZE = 7;
@@ -33,7 +37,11 @@ public class GameModel {
     private String lastError = "";
     private int scorelessTurns = 0;
     private boolean gameOver = false;
-    private final List<ScrabbleView> views = new ArrayList<>();
+    /**
+     * The windows showing this game. Transient so Swing windows are never
+     * saved;
+     */
+    private transient List<ScrabbleView> views = new ArrayList<>();
 
     /**
      * Creates a game and deals seven tiles to each player.

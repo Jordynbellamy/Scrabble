@@ -1,11 +1,13 @@
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Collections;
+import java.io.Serializable;
 
 /**Represents the bag containing the tiles used to play
  * @author Kosi chukwuezi
  */
-public class TileBag {
+public class TileBag implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     private ArrayList<Tile> tiles;
 

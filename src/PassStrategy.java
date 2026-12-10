@@ -7,6 +7,7 @@ import java.util.List;
  */
 
 public class PassStrategy implements AIStrategy {
+    private static final long serialVersionUID = 1L;
 
     /**
      * Always passes.

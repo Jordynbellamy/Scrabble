@@ -1,3 +1,7 @@
+import java.io.*;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.LinkedHashSet;
@@ -9,13 +13,13 @@ import java.util.Set;
 /**
  * Model for a Scrabble game with two to four players. Holds the board, tile bag,
  * players and turn order, enforces the rules, and notifies registered
- * {@link ScrabbleView}s whenever the game state changes (Java Event Model).
- *
+ * The whole game can be saved to a file and loaded again.
  * @author Ojediran Peculiar
  * @author Kosi Chukwuezi
  * @author Jordyn Bellamy
  */
-public class GameModel {
+public class GameModel implements Serializable {
+    private static final long serialVersionUID = 1L;
     private static final int MIN_PLAYERS = 2;
     private static final int MAX_PLAYERS = 4;
     private static final int RACK_SIZE = 7;
@@ -33,7 +37,11 @@ public class GameModel {
     private String lastError = "";
     private int scorelessTurns = 0;
     private boolean gameOver = false;
-    private final List<ScrabbleView> views = new ArrayList<>();
+    /**
+     * The windows showing this game. Transient so Swing windows are never
+     * saved;
+     */
+    private transient List<ScrabbleView> views = new ArrayList<>();
 
     /**
      * Creates a game and deals seven tiles to each player.
@@ -755,4 +763,81 @@ public class GameModel {
         notifyViews(true);
         return true;
     }
+
+    /**
+     * Saves the whole game to a file using Java serialization. The views are
+     * not saved. The game is written to a temporary file first and then
+     * moved into place, so a failed save never damages an older save.
+     *
+     * @param file where to save the game
+     * @throws IOException if the file cannot be written
+     */
+    public void saveGame(File file) throws IOException {
+        Objects.requireNonNull(file, "file");
+        Path target = file.toPath().toAbsolutePath();
+        Path temp = Files.createTempFile(target.getParent(), "scrabble", ".tmp");
+        try {
+            try (ObjectOutputStream out = new ObjectOutputStream(
+                    new BufferedOutputStream(Files.newOutputStream(temp)))) {
+                out.writeObject(this);
+            }
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp); // only still there if something failed
+        }
+    }
+
+
+    /**
+     * Loads a game saved by saveGame. A new GameModel is returned and nothing
+     * else is changed, so if loading fails the current game is untouched.
+     * The loaded game has no views; the caller adds its window and calls
+     * refreshViews().
+     *
+     * @param file the save file to read
+     * @return the loaded game
+     * @throws IOException with a message for the player if the file is
+     *         missing, not a save, damaged, or from another version
+     */
+    public static GameModel loadGame(File file) throws IOException {
+        Objects.requireNonNull(file, "file");
+        String name = file.getName();
+        if (!file.isFile()) {
+            throw new FileNotFoundException("Could not find the file " + name + ".");
+        }
+        try (ObjectInputStream in = new ObjectInputStream(
+                new BufferedInputStream(Files.newInputStream(file.toPath())))) {
+            Object saved = in.readObject();
+            if (!(saved instanceof GameModel)) {
+                throw new IOException(name + " is not a Scrabble save file.");
+            }
+            return (GameModel) saved;
+        } catch (StreamCorruptedException | ClassNotFoundException e) {
+            throw new IOException(name + " is not a Scrabble save file.", e);
+        } catch (InvalidClassException e) {
+            throw new IOException(name + " was saved by a different version of the game.", e);
+        } catch (EOFException | InvalidObjectException | RuntimeException e) {
+            throw new IOException(name + " is damaged or incomplete.", e);
+        }
+    }
+
+    /**
+     * Called by Java while a saved game is read back in. Reads the saved
+     * fields, checks they make sense, and makes a new empty list of views,
+     * since views are transient and so are not in the file.
+     *
+     * @param in the stream the game is read from
+     * @throws IOException if the stream cannot be read
+     * @throws ClassNotFoundException if a saved class is missing
+     */
+    private void readObject(ObjectInputStream in) throws IOException, ClassNotFoundException {
+        in.defaultReadObject();
+        if (board == null || tileBag == null || wordList == null || scorer == null
+                || players == null || players.size() < MIN_PLAYERS || players.size() > MAX_PLAYERS
+                || currentPlayerIndex < 0 || currentPlayerIndex >= players.size()) {
+            throw new InvalidObjectException("The saved game is not a valid Scrabble game.");
+        }
+        views = new ArrayList<>();
+    }
+
 }

@@ -2,7 +2,10 @@
  * Represents a single Scrabble letter tile with a letter and a point value.
  * @author Jordyn Bellamy
  */
-public class Tile {
+import java.io.Serializable;
+
+public class Tile implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     public static final char BLANK = '?';
     private final char letter;

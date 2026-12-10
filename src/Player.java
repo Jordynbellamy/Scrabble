@@ -1,10 +1,12 @@
 import java.util.ArrayList;
 import java.util.List;
+import java.io.Serializable;
 
 /** Represents a Scrabble player with a name, score and rack of tiles
  * @author Kosi Chukwuezi
  */
-public class Player {
+public class Player implements Serializable {
+    private static final long serialVersionUID = 1L;
     private final String name;
     private int score;
     public static final int RACK_SIZE = 7;

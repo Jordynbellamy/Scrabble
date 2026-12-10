@@ -14,6 +14,7 @@ import java.util.function.Consumer;
  * The board and rack must remain stable during a search.
  */
 public final class GreedyStrategy implements AIStrategy {
+    private static final long serialVersionUID = 1L;
     private static final int SIZE = Board.SIZE;
     private final WordList dictionary;
     private final Scorer scorer;

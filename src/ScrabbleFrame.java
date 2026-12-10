@@ -1,5 +1,8 @@
 import javax.swing.*;
+import javax.swing.filechooser.FileNameExtensionFilter;
 import java.awt.*;
+import java.awt.event.KeyEvent;
+import java.io.File;
 /**
  * The window for the Scrabble game. It shows the board, the scores, the current
  * player's tiles, and the controls for each move
@@ -25,6 +28,13 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
 
     /** True while an AI is picking its move, so only one AI turn runs at a time. */
     private boolean aiTurnRunning = false;
+
+    /** File ending used for saved games. */
+    private static final String SAVE_EXTENSION = "scrabble";
+
+    /** One chooser, so it remembers the last folder used. */
+    private final JFileChooser fileChooser = new JFileChooser();
+
     private boolean historyPaused = false;
     private final JButton playButton = new JButton("Play Word");
     private final JButton exchangeButton = new JButton("Exchange");
@@ -96,6 +106,27 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         bottom.add(rackLabel);
         bottom.add(controls);
         bottom.add(statusLabel);
+
+        //Game menu: Save and Load
+        JMenuItem saveItem = new JMenuItem("Save Game...");
+        JMenuItem loadItem = new JMenuItem("Load Game...");
+        saveItem.setActionCommand("SAVE");
+        loadItem.setActionCommand("LOAD");
+        int shortcut = Toolkit.getDefaultToolkit().getMenuShortcutKeyMaskEx(); //Ctrl, or Cmd on a Mac
+        saveItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_S, shortcut));
+        loadItem.setAccelerator(KeyStroke.getKeyStroke(KeyEvent.VK_O, shortcut));
+        saveItem.addActionListener(controller);
+        loadItem.addActionListener(controller);
+        JMenu gameMenu = new JMenu("Game");
+        gameMenu.add(saveItem);
+        gameMenu.add(loadItem);
+        JMenuBar menuBar = new JMenuBar();
+        menuBar.add(gameMenu);
+        setJMenuBar(menuBar);
+
+        fileChooser.setFileFilter(new FileNameExtensionFilter(
+                "Scrabble saves (*." + SAVE_EXTENSION + ")", SAVE_EXTENSION));
+
 
         add(scoresLabel, BorderLayout.NORTH);
         add(boardPanel, BorderLayout.CENTER);
@@ -236,6 +267,68 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
     }
 
     /**
+     * Asks where to save. Adds .scrabble if it was left off, and asks
+     * before replacing a file that already exists.
+     *
+     * @return the file to save to, or null if the player cancelled
+     */
+    public File chooseSaveFile() {
+        fileChooser.setDialogTitle("Save Game");
+        if (fileChooser.showSaveDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+        File file = fileChooser.getSelectedFile();
+        if (!file.getName().toLowerCase().endsWith("." + SAVE_EXTENSION)) {
+            file = new File(file.getParentFile(), file.getName() + "." + SAVE_EXTENSION);
+        }
+        if (file.exists()) {
+            int answer = JOptionPane.showConfirmDialog(this, file.getName() + " already exists. Replace it?",
+                    "Replace save?", JOptionPane.YES_NO_OPTION, JOptionPane.WARNING_MESSAGE);
+            if (answer != JOptionPane.YES_OPTION) {
+                return null;
+            }
+        }
+        return file;
+    }
+
+    /**
+     * Asks which saved game to open.
+     *
+     * @return the file to load, or null if the player cancelled
+     */
+    public File chooseLoadFile() {
+        fileChooser.setDialogTitle("Load Game");
+        if (fileChooser.showOpenDialog(this) != JFileChooser.APPROVE_OPTION) {
+            return null;
+        }
+        return fileChooser.getSelectedFile();
+    }
+
+    /**
+     * Shows an error popup, for example after a failed save or load.
+     *
+     * @param title   the popup's title
+     * @param message what went wrong
+     */
+    public void showError(String title, String message) {
+        JOptionPane.showMessageDialog(this, message, title, JOptionPane.ERROR_MESSAGE);
+    }
+
+    /** @return true while an AI player is choosing its move */
+    public boolean isAITurnRunning() {
+        return aiTurnRunning;
+    }
+
+    /**
+     * Gets the window ready for a different game, so the loaded game's
+     * game-over popup can still show.
+     */
+    public void resetForLoadedGame() {
+        gameOverShown = false;
+        lastEvent = null;
+    }
+
+    /**
      * Shows a message at the bottom of the window
      *
      * @param message the message to show
@@ -335,9 +428,6 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         }
         return text + "</html>";
     }
-
-    /** @return true while an AI worker owns the current turn */
-    public boolean isAITurnRunning() { return aiTurnRunning; }
 
     /** @return whether ordinary human actions are allowed right now */
     public boolean isHumanInputAllowed() {

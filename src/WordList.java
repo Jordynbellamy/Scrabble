@@ -9,6 +9,7 @@ import java.nio.file.Paths;
 import java.util.HashSet;
 import java.util.Locale;
 import java.util.Set;
+import java.io.Serializable;
 
 /**
  * Loads the game's dictionary and checks words without regard to letter case.
@@ -17,7 +18,8 @@ import java.util.Set;
  *
  * @author Iniodu Jackson
  */
-public class WordList {
+public class WordList implements Serializable {
+    private static final long serialVersionUID = 1L;
     private static final String DEFAULT_FILE = "wordlist.txt";
     private static final int MIN_WORD_LENGTH = 2;
     private static final int MAX_WORD_LENGTH = 15;

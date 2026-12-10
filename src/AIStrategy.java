@@ -1,10 +1,13 @@
 import java.util.List;
+import java.io.Serializable;
 
 /**
- * Picks the move the AI player should make this turn.
+ * Picks the move the AI player should make this turn. Strategies are
+ * Serializable because each AIPlayer keeps one, and players are saved
+ * with the game.
  * @author Kosi Chukwuezi
  */
-public interface AIStrategy {
+public interface AIStrategy extends Serializable {
 
     /**
      *

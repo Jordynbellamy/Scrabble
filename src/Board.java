@@ -5,10 +5,11 @@
  * @author Jordyn Bellamy
  * @version Version 1.0 October 29
  */
-
+import java.io.Serializable;
 import java.util.List;
 
-public class Board {
+public class Board implements Serializable {
+    private static final long serialVersionUID = 1L;
 
     //The standard size of a Scrabble board row or column is 15 squares
     public static final int SIZE = 15;

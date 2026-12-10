@@ -1,3 +1,4 @@
+import java.io.Serializable;
 /**
  * Calculates English Scrabble scores with premium squares and zero-value blanks.
  * Player totals are stored by the game's Player class, not by this class.
@@ -5,7 +6,8 @@
  * @author Iniodu Jackson
  * @author Jordyn Bellamy
  */
-public class Scorer {
+public class Scorer implements Serializable {
+    private static final long serialVersionUID = 1L;
     private static final int RACK_SIZE = 7;
     private static final int BINGO_BONUS = 50;
 

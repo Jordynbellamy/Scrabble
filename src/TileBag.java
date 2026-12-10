@@ -3,7 +3,7 @@ import java.util.List;
 import java.util.Collections;
 
 /**Represents the bag containing the tiles used to play
- *
+ * @author Kosi chukwuezi
  */
 public class TileBag {
 

@@ -2,6 +2,9 @@ import java.util.List;
 /**
  * A computer-controlled player. It has a name, score and rack like any player,
  * and uses an AIStrategy to pick its moves.
+ *
+ *   @author Kosi Chukwuezi
+ *
  */
 public class AIPlayer extends  Player{
     private final AIStrategy strategy;

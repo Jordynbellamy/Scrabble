@@ -3,7 +3,8 @@ import java.awt.*;
 
 /**
  * Modal dialog shown at startup that lets the user choose how many
- * human and AI players are in the game (2 to 4 total, at least one human).
+ * human and AI players are in the game (2 to 4 total, at least one human),
+ * and which board to play on.
  *
  * @author Kosi Chukwuezi
  */
@@ -17,6 +18,7 @@ public class PlayerSetupDialog extends JDialog {
 
     private final JSpinner humanSpinner;
     private final JSpinner aiSpinner;
+    private final JComboBox<BoardLayout> boardBox;
     private final JLabel errorLabel;
     private boolean confirmed = false;
 
@@ -32,12 +34,14 @@ public class PlayerSetupDialog extends JDialog {
         aiSpinner = new JSpinner(new SpinnerNumberModel(1, 0, MAX_PLAYERS - 1, 1));
         errorLabel = new JLabel(" ");
         errorLabel.setForeground(Color.RED);
+        boardBox = new JComboBox<>(loadBoards());
 
-        JPanel fields = new JPanel(new GridLayout(2, 2, 8, 8));
-        fields.add(new JLabel("Human players:"));
+        JPanel fields = new JPanel(new GridLayout(3, 2, 8, 8));        fields.add(new JLabel("Human players:"));
         fields.add(humanSpinner);
         fields.add(new JLabel("AI players:"));
         fields.add(aiSpinner);
+        fields.add(new JLabel("Board:"));
+        fields.add(boardBox);
 
         JButton startButton = new JButton("Start Game");
         JButton cancelButton = new JButton("Cancel");
@@ -102,5 +106,32 @@ public class PlayerSetupDialog extends JDialog {
     /** @return the number of AI players selected */
     public int getAiCount() {
         return (Integer) aiSpinner.getValue();
+    }
+
+    /**
+     * Loads every board in {@link BoardLoader#AVAILABLE_BOARDS}. A board whose
+     * file is missing or broken is left out of the list and its error is shown
+     * at the bottom of the dialog, so one bad file doesn't stop the game.
+     *
+     * @return the boards that loaded successfully, in order
+     */
+    private BoardLayout[] loadBoards() {
+        java.util.List<BoardLayout> boards = new java.util.ArrayList<>();
+        for (String key : BoardLoader.AVAILABLE_BOARDS) {
+            try {
+                boards.add(BoardLoader.load(key));
+            } catch (BoardFormatException e) {
+                errorLabel.setText("Skipped a board: " + e.getMessage());
+            }
+        }
+        return boards.toArray(new BoardLayout[0]);
+    }
+
+    /**
+     * @return the board chosen in the list, or null if no board file could be
+     *         loaded (the game then uses the built-in standard board)
+     */
+    public BoardLayout getSelectedLayout() {
+        return (BoardLayout) boardBox.getSelectedItem();
     }
 }

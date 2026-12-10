@@ -2,6 +2,7 @@ import java.util.List;
 
 /**
  * Picks the move the AI player should make this turn.
+ * @author Kosi Chukwuezi
  */
 public interface AIStrategy {
 

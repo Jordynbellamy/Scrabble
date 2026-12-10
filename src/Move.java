@@ -1,5 +1,6 @@
 /**
  * The Ai's brain
+ *  @author Kosi Chukwuezi
  */
 public class Move {
 

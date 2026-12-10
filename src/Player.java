@@ -2,7 +2,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 /** Represents a Scrabble player with a name, score and rack of tiles
- *
+ * @author Kosi Chukwuezi
  */
 public class Player {
     private final String name;

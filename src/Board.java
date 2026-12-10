@@ -23,8 +23,9 @@ public class Board {
     };
 
     /**
-     * Returns the standard premium at a square. Nonstandard board sizes use
-     * ordinary squares until a custom layout is supplied in a later milestone.
+     * Returns the premium at a square. Uses the custom layout if one was
+     * given, otherwise the standard layout. Nonstandard board sizes use
+     * ordinary squares.
      * @param row zero-based row
      * @param col zero-based column
      * @return the square's permanent premium type
@@ -34,6 +35,7 @@ public class Board {
         if (!isOnBoard(row, col)) {
             throw new IllegalArgumentException("Square is outside the board.");
         }
+        if (layout != null) return layout.getPremium(row, col);
         if (rows != SIZE || columns != SIZE) return PremiumSquare.NORMAL;
         switch (PREMIUM_LAYOUT[row].charAt(col)) {
             case 'd': return PremiumSquare.DL;
@@ -50,6 +52,9 @@ public class Board {
 
     private Tile[][] grid;
 
+    // Premium squares from a board file, or null to use the standard layout
+    private final BoardLayout layout;
+
     /**
      * The default constructor for the Scrabble board, creates an empty 15 x 15 board
      */
@@ -64,9 +69,39 @@ public class Board {
      * @param columns number of columns on the board
      */
     public Board(int rows, int columns) {
+        this(rows, columns, null);
+    }
+
+    /**
+     * Creates an empty 15 x 15 board whose premium squares come from a custom layout.
+     *
+     * @param layout the layout to use, or null for the standard board
+     */
+    public Board(BoardLayout layout) {
+        this(SIZE, SIZE, layout);
+    }
+
+    /**
+     * Shared constructor that sets every field.
+     *
+     * @param rows number of rows on the board
+     * @param columns number of columns on the board
+     * @param layout custom premium layout, or null for the standard one
+     */
+    private Board(int rows, int columns, BoardLayout layout) {
         this.rows = rows;
         this.columns = columns;
         this.grid = new Tile[rows][columns];
+        this.layout = layout;
+    }
+
+    /**
+     * Returns the name of the board layout being played on.
+     *
+     * @return the custom layout's name, or "Standard" if none was given
+     */
+    public String getLayoutName() {
+        return layout == null ? "Standard" : layout.getName();
     }
 
     /**

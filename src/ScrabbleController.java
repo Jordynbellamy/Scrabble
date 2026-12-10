@@ -1,12 +1,14 @@
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
+import java.io.File;
+import java.io.IOException;
 /**
  * ScrabbleController clicks in the Scrabble window into moves on the model
  *
  * @author Jordyn Bellamy
  */
 public class ScrabbleController implements ActionListener {
-    private final GameModel model;
+    private GameModel model; // not final: loading a saved game swaps in a new model
     private final ScrabbleFrame frame;
     private int selectedRow = -1;
     private int selectedCol = -1;
@@ -76,6 +78,59 @@ public class ScrabbleController implements ActionListener {
         } else if (command[0].equals("PASS")) {
             model.passTurn();
             selectedRow = -1;
+
+        } else if (command[0].equals("SAVE")) {
+            saveGame();
+
+        } else if (command[0].equals("LOAD")) {
+            loadGame();
+        }
+    }
+
+
+    /** Asks where to save, then saves. Shows an error if it can't. */
+    private void saveGame() {
+        File file = frame.chooseSaveFile();
+        if (file == null) {
+            return; //The player cancelled
+        }
+        try {
+            model.saveGame(file);
+            frame.setStatus("Game saved to " + file.getName());
+        } catch (IOException ex) {
+            frame.showError("Save failed", "Could not save the game: " + ex.getMessage());
+        }
+    }
+
+    /**
+     * Asks for a save file and loads it. If loading fails, the current game
+     * keeps going. If it works, the window switches to the loaded game.
+     */
+    private void loadGame() {
+        if (frame.isAITurnRunning()) {
+            frame.setStatus("Wait for the AI to finish its turn, then load");
+            return;
+        }
+        File file = frame.chooseLoadFile();
+        if (file == null) {
+            return; //The player cancelled
+        }
+        GameModel loaded;
+        try {
+            loaded = GameModel.loadGame(file);
+        } catch (IOException ex) {
+            frame.showError("Load failed", ex.getMessage() + "\nYour current game has not been changed.");
+            return;
+        }
+        model.removeScrabbleView(frame);
+        model = loaded;
+        selectedRow = -1;
+        selectedCol = -1;
+        frame.resetForLoadedGame();
+        model.addScrabbleView(frame);
+        model.refreshViews(); //Redraws the window with the loaded game
+        if (!model.isGameOver() && !model.isCurrentPlayerAI()) {
+            frame.setStatus("Loaded " + file.getName() + ". It's " + model.getCurrentPlayer().getName() + "'s turn");
         }
     }
 

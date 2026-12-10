@@ -24,6 +24,7 @@ jobs:
           mkdir -p out
           javac -d out -cp junit.jar src/*.java test/*.java
           cp wordlist.txt out/
+          cp -r src/boards out/
 
       - name: Run tests
         run: java -Djava.awt.headless=true -jar junit.jar execute --class-path out --scan-class-path

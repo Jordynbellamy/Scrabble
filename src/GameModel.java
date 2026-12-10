@@ -763,4 +763,27 @@ public class GameModel implements Serializable {
         notifyViews(true);
         return true;
     }
+
+    /**
+     * Saves the whole game to a file using Java serialization. The views are
+     * not saved. The game is written to a temporary file first and then
+     * moved into place, so a failed save never damages an older save.
+     *
+     * @param file where to save the game
+     * @throws IOException if the file cannot be written
+     */
+    public void saveGame(File file) throws IOException {
+        Objects.requireNonNull(file, "file");
+        Path target = file.toPath().toAbsolutePath();
+        Path temp = Files.createTempFile(target.getParent(), "scrabble", ".tmp");
+        try {
+            try (ObjectOutputStream out = new ObjectOutputStream(
+                    new BufferedOutputStream(Files.newOutputStream(temp)))) {
+                out.writeObject(this);
+            }
+            Files.move(temp, target, StandardCopyOption.REPLACE_EXISTING);
+        } finally {
+            Files.deleteIfExists(temp); // only still there if something failed
+        }
+    }
 }

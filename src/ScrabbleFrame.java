@@ -25,13 +25,6 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
 
     /** True while an AI is picking its move, so only one AI turn runs at a time. */
     private boolean aiTurnRunning = false;
-    private boolean historyPaused = false;
-    private final JButton playButton = new JButton("Play Word");
-    private final JButton exchangeButton = new JButton("Exchange");
-    private final JButton passButton = new JButton("Pass");
-    private final JButton undoButton = new JButton("Undo");
-    private final JButton redoButton = new JButton("Redo");
-    private final JButton resumeAIButton = new JButton("Resume AI");
     /**
      * Builds the window and connects it to the model and controller
      *
@@ -66,18 +59,15 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         direction.add(acrossButton);
         direction.add(downButton);
 
+        JButton playButton = new JButton("Play Word");
+        JButton exchangeButton = new JButton("Exchange");
+        JButton passButton = new JButton("Pass");
         playButton.setActionCommand("PLAY");
         exchangeButton.setActionCommand("EXCHANGE");
         passButton.setActionCommand("PASS");
         playButton.addActionListener(controller);
         exchangeButton.addActionListener(controller);
         passButton.addActionListener(controller);
-        undoButton.setActionCommand("UNDO");
-        redoButton.setActionCommand("REDO");
-        resumeAIButton.setActionCommand("RESUME_AI");
-        undoButton.addActionListener(controller);
-        redoButton.addActionListener(controller);
-        resumeAIButton.addActionListener(controller);
 
         JPanel controls = new JPanel();
         controls.add(new JLabel("Letters:"));
@@ -87,9 +77,6 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         controls.add(playButton);
         controls.add(exchangeButton);
         controls.add(passButton);
-        controls.add(undoButton);
-        controls.add(redoButton);
-        controls.add(resumeAIButton);
 
         //Bottom of the window: the tiles, then the controls, then messages
         JPanel bottom = new JPanel(new GridLayout(3, 1));
@@ -163,11 +150,8 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
         }
         wordField.setText("");
 
-        updateHistoryControls();
         if (e.isGameOver()) {
             showGameOver(e);
-        } else {
-            gameOverShown = false;
         }
     }
 
@@ -254,17 +238,8 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
     @Override
     public void handleScrabbleUpdate(ScrabbleEvent e) {
         if (e.getMessage().isEmpty()) {
-            if (e.isHistoryNavigation()) {
-                historyPaused = e.getCurrentPlayer().isAI() && !e.isGameOver();
-            } else if (!e.getCurrentPlayer().isAI() || e.isGameOver()) {
-                historyPaused = false;
-            }
             redraw(e);
-            if (historyPaused) {
-                statusLabel.setText("AI turn restored. Undo, Redo, or Resume AI.");
-            } else {
-                startAITurnIfNeeded(e);
-            }
+            startAITurnIfNeeded(e);
         } else if (!e.getCurrentPlayer().isAI()) {
             statusLabel.setText("Move rejected: " + e.getMessage());
         }
@@ -277,11 +252,10 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
      * @param e the event with the current state of the game
      */
     private void startAITurnIfNeeded(ScrabbleEvent e) {
-        if (aiTurnRunning || historyPaused || e.isGameOver() || !e.getCurrentPlayer().isAI()) {
+        if (aiTurnRunning || e.isGameOver() || !e.getCurrentPlayer().isAI()) {
             return;
         }
         aiTurnRunning = true;
-        updateHistoryControls();
         AIPlayer ai = (AIPlayer) e.getCurrentPlayer();
         Board board = e.getBoard();
         statusLabel.setText(ai.getName() + " is thinking...");
@@ -303,7 +277,6 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
                 }
                 aiTurnRunning = false; //Cleared before applying so the next AI can start
                 controller.playAIMove(move);
-                updateHistoryControls();
             }
         }.execute();
     }
@@ -333,40 +306,5 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
             text += "<b>" + tile.getLetter() + "</b><sub>" + tile.getPoints() + "</sub>&nbsp;&nbsp;&nbsp;";
         }
         return text + "</html>";
-    }
-
-    /** @return true while an AI worker owns the current turn */
-    public boolean isAITurnRunning() { return aiTurnRunning; }
-
-    /** @return whether ordinary human actions are allowed right now */
-    public boolean isHumanInputAllowed() {
-        return lastEvent != null && !aiTurnRunning && !lastEvent.isGameOver()
-                && !lastEvent.getCurrentPlayer().isAI();
-    }
-
-    /** Refreshes control availability from the latest model event. */
-    private void updateHistoryControls() {
-        boolean human = isHumanInputAllowed();
-        playButton.setEnabled(human);
-        exchangeButton.setEnabled(human);
-        passButton.setEnabled(human);
-        wordField.setEnabled(human);
-        acrossButton.setEnabled(human);
-        downButton.setEnabled(human);
-        for (JButton[] row : squares) {
-            for (JButton square : row) square.setEnabled(human);
-        }
-        undoButton.setEnabled(lastEvent != null && !aiTurnRunning && lastEvent.canUndo());
-        redoButton.setEnabled(lastEvent != null && !aiTurnRunning && lastEvent.canRedo());
-        resumeAIButton.setEnabled(lastEvent != null && !aiTurnRunning && historyPaused
-                && !lastEvent.isGameOver() && lastEvent.getCurrentPlayer().isAI());
-    }
-
-    /** Resumes an AI turn deliberately paused by history navigation. */
-    public void resumeAI() {
-        if (lastEvent == null || aiTurnRunning || lastEvent.isGameOver()
-                || !lastEvent.getCurrentPlayer().isAI() || !historyPaused) return;
-        historyPaused = false;
-        startAITurnIfNeeded(lastEvent);
     }
 }

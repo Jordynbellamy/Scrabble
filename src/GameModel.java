@@ -27,8 +27,6 @@ public class GameModel {
     private final WordList wordList;
     private final Scorer scorer;
     private final List<Player> players;
-    private final java.util.Deque<GameState> undoStack = new java.util.ArrayDeque<>();
-    private final java.util.Deque<GameState> redoStack = new java.util.ArrayDeque<>();
     private int currentPlayerIndex;
     private String lastError = "";
     private int scorelessTurns = 0;
@@ -188,13 +186,8 @@ public class GameModel {
      * carries the current state of the game for the views to show.
      */
     private void notifyViews() {
-        notifyViews(false);
-    }
-
-    /** Sends a state update and identifies history navigation for the GUI. */
-    private void notifyViews(boolean historyNavigation) {
         ScrabbleEvent e = new ScrabbleEvent(this, lastError, board, players,
-                getCurrentPlayer(), gameOver, getWinners(), canUndo(), canRedo(), historyNavigation);
+                getCurrentPlayer(), gameOver, getWinners());
         for (ScrabbleView v : views) {
             v.handleScrabbleUpdate(e);
         }
@@ -345,15 +338,12 @@ public class GameModel {
         // Board.placeWord must accept one Tile per position of the FULL word,
         // including identical existing tiles. The board implementation must
         // leave those existing tiles unchanged.
-        GameState previous = captureState();
         board.placeWord(proposedTiles, row, col, across);
         if (!same(snapshot(), after)) {
-            restoreState(previous);
             return reject("Board.placeWord did not apply the validated move. Board implementation is incomplete.");
         }
         List<Tile> spentTiles = getCurrentPlayer().removeLetters(neededLetters.toString());
         if (spentTiles == null || spentTiles.size() != neededLetters.length()) {
-            restoreState(previous);
             throw new IllegalStateException("Player.removeLetters is not yet implemented correctly.");
         }
         getCurrentPlayer().addScore(points);
@@ -364,7 +354,6 @@ public class GameModel {
         } else {
             advanceTurn();
         }
-        recordAction(previous);
         notifyViews();
         return true;
     }
@@ -391,16 +380,13 @@ public class GameModel {
         if (tileBag.size() < RACK_SIZE) {
             return reject("At least seven tiles must remain in the bag to exchange.");
         }
-        GameState previous = captureState();
         List<Tile> returned = getCurrentPlayer().removeLetters(upper);
         if (returned == null || returned.size() != upper.length()) {
-            restoreState(previous);
             throw new IllegalStateException("Player.removeLetters is not yet implemented correctly.");
         }
         getCurrentPlayer().refillRack(tileBag); // Draw BEFORE returning old tiles.
         tileBag.returnTiles(returned);
         endScorelessTurn();
-        recordAction(previous);
         notifyViews();
         return true;
     }
@@ -413,9 +399,7 @@ public class GameModel {
         if (gameOver) {
             return reject(GAME_OVER);
         }
-        GameState previous = captureState();
         endScorelessTurn();
-        recordAction(previous);
         notifyViews();
         return true;
     }
@@ -689,65 +673,5 @@ public class GameModel {
             c += dc;
         }
         return word.toString().toUpperCase(Locale.ROOT);
-    }
-
-    /** @return whether an earlier successful action can be undone */
-    public boolean canUndo() {
-        return !undoStack.isEmpty();
-    }
-
-    /** @return whether an undone action can be restored */
-    public boolean canRedo() {
-        return !redoStack.isEmpty();
-    }
-
-    /** @return an independent memento of the current game */
-    private GameState captureState() {
-        return new GameState(board, players, tileBag, currentPlayerIndex,
-                scorelessTurns, gameOver);
-    }
-
-    /** Restores a memento without creating history or notifying views. */
-    private void restoreState(GameState state) {
-        state.restore(board, players, tileBag);
-        currentPlayerIndex = state.getCurrentPlayerIndex();
-        scorelessTurns = state.getScorelessTurns();
-        gameOver = state.isGameOver();
-    }
-
-    /** Records the pre-action state only after a successful new action. */
-    private void recordAction(GameState previous) {
-        undoStack.push(previous);
-        redoStack.clear();
-    }
-
-    /**
-     * Restores the previous turn, including final scores if the game had ended.
-     * @return true if a state was restored; false if there is no history
-     */
-    public boolean undo() {
-        if (!canUndo()) return false;
-        GameState current = captureState();
-        GameState previous = undoStack.pop();
-        restoreState(previous);
-        redoStack.push(current);
-        lastError = "";
-        notifyViews(true);
-        return true;
-    }
-
-    /**
-     * Restores the state that was undone, without playing or drawing again.
-     * @return true if a state was restored; false if redo history is empty
-     */
-    public boolean redo() {
-        if (!canRedo()) return false;
-        GameState current = captureState();
-        GameState next = redoStack.pop();
-        restoreState(next);
-        undoStack.push(current);
-        lastError = "";
-        notifyViews(true);
-        return true;
     }
 }

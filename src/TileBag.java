@@ -98,15 +98,5 @@ public class TileBag {
     public boolean isEmpty(){
         return tiles.isEmpty();
     }
-
-    /** @return a copy of all remaining tiles in their actual draw order (last is next) */
-    List<Tile> snapshotTiles() {
-        return new ArrayList<>(tiles);
-    }
-
-    /** Restores the bag without shuffling or drawing any new tiles. */
-    void restoreTiles(List<Tile> savedTiles) {
-        tiles = new ArrayList<>(savedTiles);
-    }
 }
 

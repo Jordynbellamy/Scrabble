@@ -165,11 +165,5 @@ public class Player {
     public String toString() {
         return name + " (" + score +"): " + rack  ;
     }
-
-    /** Restores the exact rack order and total score, retaining player identity. */
-    void restoreRackAndScore(List<Tile> savedRack, int savedScore) {
-        rack = new ArrayList<>(savedRack);
-        score = savedScore;
-    }
 }
 

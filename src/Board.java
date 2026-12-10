@@ -233,28 +233,4 @@ public class Board {
 
         return board;
     }
-
-    /** @return independent copy of the tile grid (tiles themselves are immutable) */
-    Tile[][] snapshotTiles() {
-        Tile[][] copy = new Tile[grid.length][];
-        for (int r = 0; r < grid.length; r++) {
-            copy[r] = grid[r].clone();
-        }
-        return copy;
-    }
-
-    /** Restores occupancy without changing the premium-square layout. */
-    void restoreTiles(Tile[][] saved) {
-        if (saved.length != grid.length) {
-            throw new IllegalArgumentException("Board row count differs.");
-        }
-        for (int r = 0; r < grid.length; r++) {
-            if (saved[r].length != grid[r].length) {
-                throw new IllegalArgumentException("Board column count differs.");
-            }
-        }
-        for (int r = 0; r < grid.length; r++) {
-            System.arraycopy(saved[r], 0, grid[r], 0, grid[r].length);
-        }
-    }
 }

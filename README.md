@@ -316,8 +316,17 @@ Save and load
 - Added GameModel.saveGame(File) and the static GameModel.loadGame(File). Loading returns a new GameModel, so if it fails nothing has changed and the current game is untouched. Every kind of failure becomes an IOException with a message for the player (file missing, not a save file, damaged, or saved by a different version)
 - Saving writes to a temporary file first and then moves it into place, so a save that fails part way can't break an older save with the same name
 - ScrabbleFrame has a Game menu with Save Game and Load Game, using a JFileChooser. ScrabbleController's model is no longer final, because after loading it removes the window from the old game, adds it to the loaded one and redraws
+- Save Game and Load Game work at any point, including after the game has ended and while an AI turn is paused by Undo
 
-- The UML class diagram was updated with all of the above
+Changes to the UML class diagram:
+- New classes: BoardLayout, BoardLoader and BoardFormatException for custom boards, and GameState for undo and redo
+- New associations: Board has 0..1 BoardLayout, BoardLayout has 225 PremiumSquares, BoardLoader creates BoardLayouts and throws BoardFormatException, and PlayerSetupDialog uses BoardLoader. GameModel owns 0..* GameStates through its undo and redo stacks
+- GameModel: added undoStack, redoStack, undo(), redo(), canUndo(), canRedo(), captureState(), restoreState(), recordAction(), saveGame(), loadGame() and readObject(). views is now transient
+- Board, TileBag and Player: added the package-private snapshot and restore methods that GameState uses. Board also has the layout field and a Board(BoardLayout) constructor
+- ScrabbleEvent: added undoAvailable, redoAvailable and historyNavigation
+- ScrabbleFrame: added the Undo, Redo and Resume AI buttons, the file chooser, chooseSaveFile(), chooseLoadFile(), showError() and resetForLoadedGame(). ScrabbleController: model is no longer final, and added saveGame() and loadGame()
+- PlayerSetupDialog: added the board drop-down and getSelectedLayout(). PremiumSquare: added fromSymbol()
+- Every class that is part of a saved game is marked Serializable, and AIStrategy extends Serializable
 
 New data structures:
 
@@ -337,7 +346,7 @@ BoardLoaderTest - every board file loads, the custom boards differ from the stan
 
 UndoRedoTest - undoing and redoing words, exchanges and passes restores the board, racks, scores, bag order and current player; several undos and redos in a row; a new move clears redo; undoing with no history changes nothing; rejected moves don't touch the history; undoing the end of the game restores the final scores; AI turns are recorded; snapshots don't share lists with the live game.
 
-SaveLoadTest - saving then loading gives the same board, scores, racks, turn and bag order; the loaded game is separate from the original; blank tiles keep their letter; views aren't saved; a finished game stays finished; AI players still work after loading; missing files, text files, files holding something else and cut-off files are rejected; a failed load leaves the current game unchanged.
+SaveLoadTest - saving then loading gives the same board, score, racks and turn; blank tiles keep their letter; undo still works after loading; a finished game stays finished; views aren't saved; missing files and files that aren't saves are rejected, and a failed load leaves the current game unchanged.
 
 The tests from Milestones 1 to 3 are unchanged and still run. There are no GUI tests.
 

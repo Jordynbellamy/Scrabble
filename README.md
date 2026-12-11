@@ -280,9 +280,6 @@ How to play (new in Milestone 4):
 What's included:
 
 - Scrabble.jar - source code, compiled classes, JUnit tests, wordlist.txt and the board files
-- src/ - the game code
-- src/boards/ - the three board files (standard.xml, diamond.xml, cross.xml)
-- test/ - JUnit 5 tests
 - wordlist.txt - the word list
 - User's Manual (PDF)
 - UML class diagram, updated for Milestone 4

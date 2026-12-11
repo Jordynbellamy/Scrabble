@@ -12,6 +12,7 @@ import java.util.function.Consumer;
  * placement with the highest immediate score. No live game state is changed.
  * Coordinates are zero-based. Lowercase new letters denote blank tiles.
  * The board and rack must remain stable during a search.
+ * @author Peculiar Ojediran
  */
 public final class GreedyStrategy implements AIStrategy {
     private static final long serialVersionUID = 1L;

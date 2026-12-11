@@ -13,7 +13,8 @@ import java.util.Set;
 /**
  * Model for a Scrabble game with two to four players. Holds the board, tile bag,
  * players and turn order, enforces the rules, and notifies registered
- * The whole game can be saved to a file and loaded again.
+ * views after every change. The whole game can be saved to a file and
+ * loaded again.
  * @author Ojediran Peculiar
  * @author Kosi Chukwuezi
  * @author Jordyn Bellamy
@@ -52,6 +53,12 @@ public class GameModel implements Serializable {
         this(numPlayers, new Board(Board.SIZE, Board.SIZE), new TileBag(),
                 new WordList(), new Scorer());
     }
+    /**
+     * Creates a game with a mix of human and AI players on the standard board.
+     *
+     * @param humanPlayers number of human players (at least 1)
+     * @param aiPlayers    number of AI players (0 or more)
+     */
     public GameModel(int humanPlayers, int aiPlayers) {
         this(humanPlayers, aiPlayers, (BoardLayout) null);
     }

@@ -52,8 +52,18 @@ public class ScrabbleController implements ActionListener {
             frame.resumeAI();
             return;
         }
+        if (command[0].equals("SAVE")) {
+            saveGame();
+            return;
+        }
+        if (command[0].equals("LOAD")) {
+            loadGame();
+            return;
+        }
         // A human must not mutate the board while a worker is reading it.
-        if (!frame.isHumanInputAllowed()) return;
+        if (!frame.isHumanInputAllowed()) {
+            return;
+        }
 
         if (command[0].equals("SQUARE")) {
             selectedRow = Integer.parseInt(command[1]);

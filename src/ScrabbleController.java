@@ -88,12 +88,6 @@ public class ScrabbleController implements ActionListener {
         } else if (command[0].equals("PASS")) {
             model.passTurn();
             selectedRow = -1;
-
-        } else if (command[0].equals("SAVE")) {
-            saveGame();
-
-        } else if (command[0].equals("LOAD")) {
-            loadGame();
         }
     }
 

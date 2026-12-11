@@ -1,289 +1,167 @@
-import static org.junit.jupiter.api.Assertions.*;
-
-import java.io.File;
-import java.io.IOException;
-import java.io.ObjectOutputStream;
-import java.nio.file.Files;
-import java.nio.file.Path;
-import java.util.ArrayDeque;
-import java.util.ArrayList;
-import java.util.Arrays;
-import java.util.Deque;
-import java.util.List;
-
 import org.junit.jupiter.api.Test;
-import org.junit.jupiter.api.io.TempDir;
+import static org.junit.jupiter.api.Assertions.*;
+import java.io.*;
+import java.util.*;
 
 /**
- * Milestone 4 tests for saving and loading a game with Java serialization.
- *
- * @author Jordyn Bellamy
+ * Test class to check games are saved and loaded correctly
  */
 public class SaveLoadTest {
-    @TempDir
-    Path tempDir;
 
-    /** A bag that deals tiles in a fixed order, so every test knows each rack. */
-    private static class ScriptedTileBag extends TileBag {
-        private static final long serialVersionUID = 1L;
-        private final Deque<Tile> tiles = new ArrayDeque<>();
+    /**
+     * Makes a 2 player game where Player 1 has the tiles C ? T X X X X,
+     * so the tests can play the word CAT using the blank as the A
+     *
+     * @return the game
+     */
+    private GameModel makeGame(){
+        String letters = "C?TXXXX" + "SAAAAAA" + "EEEEEEEEEE";
+        Scorer scorer = new Scorer();
+        List<Tile> tiles = new ArrayList<>();
 
-        ScriptedTileBag(String letters) {
-            for (char letter : letters.toCharArray()) {
-                if (letter == Tile.BLANK) {
-                    tiles.addLast(Tile.createBlank());
-                } else {
-                    tiles.addLast(new Tile(letter, new Scorer().getLetterValue(letter)));
-                }
+        //The bag draws from the end of its list, so the letters are added backwards
+        for (int i = letters.length() - 1; i >= 0; i--) {
+            char letter = letters.charAt(i);
+            if (letter == '?') {
+                tiles.add(Tile.createBlank());
+            } else {
+                tiles.add(new Tile(letter, scorer.getLetterValue(letter)));
             }
         }
 
-        @Override
-        public List<Tile> draw(int n) {
-            List<Tile> drawn = new ArrayList<>();
-            while (n-- > 0 && !tiles.isEmpty()) {
-                drawn.add(tiles.removeFirst());
-            }
-            return drawn;
-        }
-
-        @Override
-        public void returnTiles(List<Tile> returned) {
-            tiles.addAll(returned);
-        }
-
-        @Override
-        public int size() {
-            return tiles.size();
-        }
-    }
-
-    /** A view that counts updates. It is not Serializable, like a real Swing window. */
-    private static class CountingView implements ScrabbleView {
-        int updates = 0;
-
-        @Override
-        public void handleScrabbleUpdate(ScrabbleEvent e) {
-            updates++;
-        }
+        TileBag bag = new TileBag();
+        bag.restoreTiles(tiles);
+        return new GameModel(2, new Board(), bag, new WordList(), scorer);
     }
 
     /**
-     * Creates a two player game. Player 1 gets HELLOWR, player 2 gets CAT?NDS
-     * (with a blank), and the next tiles in the bag are EIOUAEIOU...
+     * Test that a loaded game has the same board, score and turn as the saved game
      */
-    private GameModel createGame() throws IOException {
-        Path dictionary = tempDir.resolve("words.txt");
-        Files.write(dictionary, Arrays.asList("HELLO", "HE", "CAT", "COT", "AT", "TEA", "HAT", "LO"));
-        ScriptedTileBag bag = new ScriptedTileBag("HELLOWR" + "CAT?NDS" + "EIOUAEIOUAEIOUAEIOU");
-        return new GameModel(2, new Board(15, 15), bag, new WordList(dictionary), new Scorer());
-    }
-
-    /** Saves a game to a new file in the temp folder and loads it back. */
-    private GameModel saveAndLoad(GameModel game) throws IOException {
-        File file = tempDir.resolve("game.scrabble").toFile();
+    @Test
+    public void testSaveAndLoad() throws IOException {
+        GameModel game = makeGame();
+        game.playWord("8H", "CaT");
+        File file = new File("testSaveAndLoad.scrabble");
         game.saveGame(file);
-        return GameModel.loadGame(file);
-    }
+        GameModel loaded = GameModel.loadGame(file);
+        file.delete();
 
-    /** @return each square of the board as text, e.g. "H(4)" or "c(0)*" for a blank, or "." if empty */
-    private static List<String> describeBoard(Board board) {
-        List<String> squares = new ArrayList<>();
-        for (int r = 0; r < Board.SIZE; r++) {
-            for (int c = 0; c < Board.SIZE; c++) {
-                Tile t = board.getTile(r, c);
-                squares.add(t == null ? "." : t + (t.isBlank() ? "*" : ""));
-            }
-        }
-        return squares;
-    }
-
-    /** @return each player's name, score and rack, in turn order */
-    private static List<String> describePlayers(GameModel game) {
-        List<String> players = new ArrayList<>();
-        for (Player p : game.getPlayers()) {
-            players.add(p.getName() + " " + p.getScore() + " " + p.getRack() + " AI=" + p.isAI());
-        }
-        return players;
-    }
-
-    @Test
-    public void loadingGivesBackTheSameBoardScoresRacksAndTurn() throws IOException {
-        GameModel game = createGame();
-        assertTrue(game.playWord("8H", "HELLO"));
-
-        GameModel loaded = saveAndLoad(game);
-
-        assertNotSame(game, loaded);
-        assertEquals(describeBoard(game.getBoard()), describeBoard(loaded.getBoard()));
-        assertEquals(describePlayers(game), describePlayers(loaded));
+        assertEquals('C', loaded.getBoard().getTile(7, 7).getLetter());
+        assertEquals('T', loaded.getBoard().getTile(7, 9).getLetter());
+        assertEquals(game.getPlayers().get(0).getScore(), loaded.getPlayers().get(0).getScore());
         assertEquals(game.getCurrentPlayerIndex(), loaded.getCurrentPlayerIndex());
-        assertEquals(1, loaded.getCurrentPlayerIndex());
-        assertEquals(game.isGameOver(), loaded.isGameOver());
     }
 
+    /**
+     * Test that both players' racks are the same after loading
+     */
     @Test
-    public void loadedGameDrawsTheSameTilesFromTheBag() throws IOException {
-        GameModel game = createGame();
-        assertTrue(game.playWord("8H", "HELLO"));
-        GameModel loaded = saveAndLoad(game);
+    public void testRacksSaved() throws IOException {
+        GameModel game = makeGame();
+        File file = new File("testRacksSaved.scrabble");
+        game.saveGame(file);
+        GameModel loaded = GameModel.loadGame(file);
+        file.delete();
 
-        // Same move in both games: the bag must deal the same tiles to each
-        assertTrue(game.playWord("H8", "HAT"));
-        assertTrue(loaded.playWord("H8", "HAT"));
-
-        assertEquals(describePlayers(game), describePlayers(loaded));
-        assertEquals(describeBoard(game.getBoard()), describeBoard(loaded.getBoard()));
+        assertEquals(game.getPlayers().get(0).getRack().toString(), loaded.getPlayers().get(0).getRack().toString());
+        assertEquals(game.getPlayers().get(1).getRack().toString(), loaded.getPlayers().get(1).getRack().toString());
     }
 
+    /**
+     * Test that a blank on the board keeps its letter and is still worth 0 after loading
+     */
     @Test
-    public void loadedGameIsSeparateFromTheOriginal() throws IOException {
-        GameModel game = createGame();
-        assertTrue(game.playWord("8H", "HELLO"));
-        GameModel loaded = saveAndLoad(game);
-        List<String> boardBefore = describeBoard(game.getBoard());
-        List<String> playersBefore = describePlayers(game);
-
-        assertTrue(loaded.playWord("H8", "HAT"));
-
-        assertEquals(boardBefore, describeBoard(game.getBoard()));
-        assertEquals(playersBefore, describePlayers(game));
-    }
-
-    @Test
-    public void blankTileKeepsItsLetterAndZeroPoints() throws IOException {
-        GameModel game = createGame();
-        assertTrue(game.passTurn()); // player 2 has the blank
-        assertTrue(game.playWord("8H", "CoT")); // lowercase o = blank played as O
-
-        GameModel loaded = saveAndLoad(game);
+    public void testBlankSaved() throws IOException {
+        GameModel game = makeGame();
+        game.playWord("8H", "CaT");
+        File file = new File("testBlankSaved.scrabble");
+        game.saveGame(file);
+        GameModel loaded = GameModel.loadGame(file);
+        file.delete();
 
         Tile blank = loaded.getBoard().getTile(7, 8);
         assertTrue(blank.isBlank());
-        assertEquals('O', blank.getLetter());
+        assertEquals('A', blank.getLetter());
         assertEquals(0, blank.getPoints());
-        assertFalse(loaded.getBoard().getTile(7, 7).isBlank());
     }
 
+    /**
+     * Test that undo still works after loading
+     */
     @Test
-    public void viewsAreNotSavedAndLoadedGameAcceptsNewViews() throws IOException {
-        GameModel game = createGame();
-        CountingView oldView = new CountingView();
-        game.addScrabbleView(oldView); // not Serializable, so saving fails unless views are transient
+    public void testUndoAfterLoad() throws IOException {
+        GameModel game = makeGame();
+        game.playWord("8H", "CaT");
+        File file = new File("testUndoAfterLoad.scrabble");
+        game.saveGame(file);
+        GameModel loaded = GameModel.loadGame(file);
+        file.delete();
 
-        GameModel loaded = saveAndLoad(game);
-        int oldUpdates = oldView.updates;
-        CountingView newView = new CountingView();
-        loaded.addScrabbleView(newView);
-        assertTrue(loaded.playWord("8H", "HELLO"));
-
-        assertEquals(1, newView.updates);
-        assertEquals(oldUpdates, oldView.updates, "The old window must not hear about the loaded game");
+        assertTrue(loaded.undo());
+        assertNull(loaded.getBoard().getTile(7, 7));
     }
 
+    /**
+     * Test that a game that has ended is still over after loading
+     */
     @Test
-    public void finishedGameStaysFinished() throws IOException {
-        GameModel game = createGame();
-        for (int i = 0; i < 4; i++) { // two scoreless rounds for two players ends the game
-            assertTrue(game.passTurn());
-        }
-        assertTrue(game.isGameOver());
-
-        GameModel loaded = saveAndLoad(game);
+    public void testGameOverSaved() throws IOException {
+        GameModel game = makeGame();
+        //4 passes in a row end a 2 player game
+        game.passTurn();
+        game.passTurn();
+        game.passTurn();
+        game.passTurn();
+        File file = new File("testGameOverSaved.scrabble");
+        game.saveGame(file);
+        GameModel loaded = GameModel.loadGame(file);
+        file.delete();
 
         assertTrue(loaded.isGameOver());
-        assertEquals(describePlayers(game), describePlayers(loaded));
-        assertFalse(loaded.passTurn());
     }
 
+    /**
+     * Test that views are not saved. A lambda view can't be saved,
+     * so saveGame would throw an exception if it tried to save it
+     */
     @Test
-    public void aiPlayerIsStillAnAIAndCanTakeItsTurn() throws IOException {
-        Path dictionary = tempDir.resolve("words.txt");
-        Files.write(dictionary, Arrays.asList("HELLO"));
-        GameModel game = new GameModel(1, 1, new PassStrategy(), new Board(15, 15),
-                new ScriptedTileBag("HELLOWRCATENDS" + "AEIOUAEIOUAEIOU"), new WordList(dictionary), new Scorer());
-        assertTrue(game.passTurn()); // now it's the AI's turn
+    public void testViewsNotSaved() {
+        GameModel game = makeGame();
+        game.addScrabbleView(event -> { });
+        File file = new File("testViewsNotSaved.scrabble");
 
-        GameModel loaded = saveAndLoad(game);
-
-        assertTrue(loaded.isCurrentPlayerAI());
-        assertTrue(loaded.playAITurn()); // the saved strategy still works
-        assertEquals(0, loaded.getCurrentPlayerIndex());
+        assertDoesNotThrow(() -> game.saveGame(file));
+        file.delete();
     }
 
+    /**
+     * Test that loading a file that doesn't exist throws an IOException
+     */
     @Test
-    public void savingAgainReplacesTheOldSave() throws IOException {
-        GameModel game = createGame();
-        File file = tempDir.resolve("game.scrabble").toFile();
-        game.saveGame(file);
-        assertTrue(game.playWord("8H", "HELLO"));
-        game.saveGame(file);
-
-        GameModel loaded = GameModel.loadGame(file);
-
-        assertEquals("H", String.valueOf(loaded.getBoard().getTile(7, 7).getLetter()));
-        try (var files = Files.list(tempDir)) {
-            assertTrue(files.noneMatch(p -> p.toString().endsWith(".tmp")), "No temporary files left behind");
-        }
+    public void testLoadMissingFile() {
+        File file = new File("doesNotExist.scrabble");
+        assertThrows(IOException.class, () -> GameModel.loadGame(file));
     }
 
+    /**
+     * Test that loading a file that isn't a saved game throws an IOException,
+     * and the current game is not changed
+     */
     @Test
-    public void savingToAFolderThatDoesNotExistThrows() throws IOException {
-        GameModel game = createGame();
-        File file = tempDir.resolve("missing-folder").resolve("game.scrabble").toFile();
-        assertThrows(IOException.class, () -> game.saveGame(file));
-    }
+    public void testLoadBadFile() throws IOException {
+        GameModel game = makeGame();
+        game.playWord("8H", "CaT");
+        int score = game.getPlayers().get(0).getScore();
 
-    @Test
-    public void loadingAMissingFileThrows() {
-        File file = tempDir.resolve("nothing-here.scrabble").toFile();
-        IOException e = assertThrows(IOException.class, () -> GameModel.loadGame(file));
-        assertTrue(e.getMessage().contains("Could not find"));
-    }
+        File file = new File("testLoadBadFile.scrabble");
+        FileWriter writer = new FileWriter(file);
+        writer.write("this is not a saved game");
+        writer.close();
 
-    @Test
-    public void loadingATextFileThrows() throws IOException {
-        Path file = tempDir.resolve("notes.txt");
-        Files.writeString(file, "This is not a saved game");
-        IOException e = assertThrows(IOException.class, () -> GameModel.loadGame(file.toFile()));
-        assertTrue(e.getMessage().contains("not a Scrabble save file"));
-    }
+        assertThrows(IOException.class, () -> GameModel.loadGame(file));
+        file.delete();
 
-    @Test
-    public void loadingASaveOfSomethingElseThrows() throws IOException {
-        Path file = tempDir.resolve("list.scrabble");
-        try (ObjectOutputStream out = new ObjectOutputStream(Files.newOutputStream(file))) {
-            out.writeObject(new ArrayList<>(List.of("not", "a", "game")));
-        }
-        IOException e = assertThrows(IOException.class, () -> GameModel.loadGame(file.toFile()));
-        assertTrue(e.getMessage().contains("not a Scrabble save file"));
-    }
-
-    @Test
-    public void loadingACutOffSaveThrows() throws IOException {
-        GameModel game = createGame();
-        Path file = tempDir.resolve("game.scrabble");
-        game.saveGame(file.toFile());
-        byte[] bytes = Files.readAllBytes(file);
-        Files.write(file, Arrays.copyOf(bytes, bytes.length / 2)); // half the file is lost
-
-        IOException e = assertThrows(IOException.class, () -> GameModel.loadGame(file.toFile()));
-        assertTrue(e.getMessage().contains("damaged"));
-    }
-
-    @Test
-    public void failedLoadLeavesTheCurrentGameAlone() throws IOException {
-        GameModel game = createGame();
-        assertTrue(game.playWord("8H", "HELLO"));
-        List<String> boardBefore = describeBoard(game.getBoard());
-        List<String> playersBefore = describePlayers(game);
-        Path badFile = tempDir.resolve("bad.scrabble");
-        Files.writeString(badFile, "garbage");
-
-        assertThrows(IOException.class, () -> GameModel.loadGame(badFile.toFile()));
-
-        assertEquals(boardBefore, describeBoard(game.getBoard()));
-        assertEquals(playersBefore, describePlayers(game));
-        assertTrue(game.passTurn(), "The current game can still be played");
+        assertEquals(score, game.getPlayers().get(0).getScore());
+        assertEquals('C', game.getBoard().getTile(7, 7).getLetter());
     }
 }

@@ -158,7 +158,7 @@ public class CelebrationDialog extends JDialog {
         /**
          * Draws text centered left to right on the panel
          *
-         * @param g    the graphics to draw with
+         * @param g the graphics to draw with
          * @param text the text to draw
          * @param textY how far down to draw it
          */

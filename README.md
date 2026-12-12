@@ -384,6 +384,10 @@ Implementation:
 
 Contributions: Milestone 5
 
-Jordyn Bellamy: Created the celebration window, confetti animation, animated winner text, final score display and tie handling.
+Jordyn Bellamy: Created the celebration window (CelebrationDialog), confetti animation, animated winner text,  connected it to ScrabbleFrame.showGameOver().
 
-Kosi Chukwuezi: Connected the celebration window to ScrabbleFrame, tested wins and ties, updated the README, built the JAR file and submitted the project to Brightspace.
+Iniodu Jackson: Tested the celebration window from the jar file with a tie, a win and a game with an AI player
+
+Peculiar Ojediran: Updated the Milestone 5 section of the README, final score display and tie handling.
+
+Kosi Chukwuezi: Built the final JAR file with the source code, tests, README and board files, checked that it runs outside IntelliJ and submitted it to Brightspace.

@@ -220,12 +220,7 @@ public class ScrabbleFrame extends JFrame implements ScrabbleView {
 
         if (!gameOverShown) { //Only show the popup once
             gameOverShown = true;
-            String finalScores = "";
-            for (Player player : e.getPlayers()) {
-                finalScores += player.getName() + ": " + player.getScore() + "\n";
-            }
-            JOptionPane.showMessageDialog(this, "Final scores:\n" + finalScores + "\nWinner: " + winners,
-                    "Game over", JOptionPane.INFORMATION_MESSAGE);
+            new CelebrationDialog(this, e.getWinners(), e.getPlayers()).setVisible(true);
         }
     }
 

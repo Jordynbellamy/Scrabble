@@ -366,3 +366,24 @@ Iniodu Jackson: User's Manual, README, final JavaDoc pass, running all tests, bu
 Jordyn Bellamy: Saving and loading games (serialization, the Game menu with JFileChooser, error handling for bad files), SaveLoadTest, the loading a saved game sequence diagram, submitting to Brightspace
 
 Peculiar Ojediran: Undo and redo (GameState memento, the undo and redo stacks, the Undo, Redo and Resume AI buttons), UndoRedoTest, the undoing a move sequence diagram
+
+Current State - Milestone 5 (Bonus)
+
+Feature chosen: Feature 4 - Winner Celebration
+
+How it works:
+
+When the game ends, a celebration window appears with falling confetti, the winner's name in animated text and everyone's final scores. If there is a tie, all winners are displayed. Closing the window allows players to view the final board.
+
+The rules for ending the game remain the same.
+
+Implementation:
+- CelebrationDialog.java - Displays the celebration window and uses a Swing Timer for the animations.
+- ScrabbleFrame.showGameOver() - Updated to display the celebration window instead of the original Game Over message.
+- No changes were made to the model classes. Saving, loading, undo, redo and existing tests still work as before.
+
+Contributions: Milestone 5
+
+Jordyn Bellamy: Created the celebration window, confetti animation, animated winner text, final score display and tie handling.
+
+Kosi Chukwuezi: Connected the celebration window to ScrabbleFrame, tested wins and ties, updated the README, built the JAR file and submitted the project to Brightspace.
